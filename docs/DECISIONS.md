@@ -1,0 +1,69 @@
+# AeroBalance – Architecture & Technical Decisions
+
+This log captures key architectural decisions (ADRs) made across checkpoints.
+
+---
+
+## ADR-001: Package Manager Selection (`npm`)
+
+- **Status**: Accepted (Phase 0)
+- **Context**: The project specifies `pnpm` when available and `npm` otherwise, without mixing package managers. Environment inspection showed `node v26.7.0` and `npm 11.19.0` installed, while neither `pnpm` nor `corepack` is installed.
+- **Decision**: Standardize on `npm` with `package-lock.json` for project scaffolding and dependency management.
+- **Alternatives Considered**: Asking the user to install `pnpm` before Phase 1.
+- **Consequences**: Zero setup friction using already-installed tooling. Can be revisited only if the user installs `pnpm` before Phase 1 starts.
+
+## ADR-002: Pure TypeScript Domain Engine (`src/domain/`)
+
+- **Status**: Accepted (Phase 0)
+- **Context**: Weight, moment, CG, and envelope checks are safety-critical educational computations that must be reused identically across the calculator, 2D simulator, scenario comparisons, and PDF reports.
+- **Decision**: Isolate all math, unit checks, schemas, and polygon envelope validation in pure TypeScript modules under `src/domain/` with zero React, DOM, Next.js, or storage imports.
+- **Alternatives Considered**: Computing totals inside React hooks/components or form state handlers.
+- **Consequences**: Enables deterministic Vitest unit testing independent of UI rendering and guarantees consistent numbers across every view and export.
+
+## ADR-003: Polygonal CG Envelope & Four-State Evaluation Model
+
+- **Status**: Accepted (Phase 0)
+- **Context**: Real aircraft CG envelopes vary non-linearly with weight (often tapered forward limits at higher weights), and missing operating limits must never yield false compliance.
+- **Decision**: Model CG envelopes as ordered `(cg, weight)` polygons and separate evaluation into four independent dimensions: calculation completion, weight-limit evaluation, CG-envelope evaluation, and missing-data unavailability.
+- **Alternatives Considered**: Two scalar `minCg` / `maxCg` bounds and a single boolean `isValid`.
+- **Consequences**: Prevents oversimplified envelope errors and ensures missing source data explicitly renders an "Unable to Evaluate" state rather than a false pass.
+
+## ADR-004: MVP Unit System (`lb` / `in`) with Explicit Unit Tagging
+
+- **Status**: Accepted (Phase 0)
+- **Context**: The MVP targets `lb` and `in`, with metric (`kg` and `mm`) planned as a future enhancement.
+- **Decision**: Tag aircraft profiles, loading items, and envelope coordinates with explicit measurement unit metadata (`lb`, `in`, `lb-in`) from Phase 2 onward, enforcing unit compatibility in the calculation engine.
+- **Alternatives Considered**: Untyped raw numbers assuming `lb`/`in` everywhere.
+- **Consequences**: Prevents silent mixed-unit bugs immediately and prepares clean extension points for future metric conversion.
+
+## ADR-005: Local-First Persistence for Educational MVP
+
+- **Status**: Accepted (Phase 0)
+- **Context**: The educational MVP focuses on interactive simulation without requiring user accounts, multi-device sync, or cloud infrastructure.
+- **Decision**: Implement local persistence (`localStorage` + JSON import/export) behind a decoupled repository interface in Phase 8; defer MongoDB/PostgreSQL and authentication until cloud accounts are actually needed.
+- **Alternatives Considered**: Provisioning MongoDB and authentication from Phase 1.
+- **Consequences**: Faster, lower-cost, zero-credential local operation while maintaining clean abstraction boundaries for future backend storage.
+
+## ADR-006: 2D Interactive Simulator Before Any 3D Visualization
+
+- **Status**: Accepted (Phase 0)
+- **Context**: 3D loading models add heavy bundle size, WebGL fragility, and testing complexity.
+- **Decision**: Build a clean, synchronized 2D SVG aircraft loading layout in Phase 6 and defer Three.js / React Three Fiber until post-MVP evaluation confirms clear educational value.
+- **Alternatives Considered**: Introducing React Three Fiber in the initial simulator.
+- **Consequences**: Higher accessibility, clearer station labeling, simpler mobile responsiveness, and straightforward Playwright verification.
+
+## ADR-007: Defer PDF Library Lock-In to Phase 9 Compatibility Check
+
+- **Status**: Accepted (Phase 0)
+- **Context**: Node `v26.7.0` and upcoming Next.js/React versions can affect PDF library compatibility (`@react-pdf/renderer`, `jspdf`, or HTML-to-PDF rendering).
+- **Decision**: Design a library-agnostic `ReportDocumentModel` in `src/reports/` and benchmark candidate PDF libraries against official docs and the active React/Next.js/Node runtime at the start of Phase 9.
+- **Alternatives Considered**: Picking a PDF dependency prematurely in Phase 0.
+- **Consequences**: Keeps Phase 1–8 dependencies lean and avoids refactoring if a PDF library has peer-dependency issues with React 19 / Node 26.
+
+## ADR-008: Antigravity Workspace Customizations & Minimal Integrations
+
+- **Status**: Accepted (Phase 0)
+- **Context**: Antigravity supports workspace rules, skills, plugins, and MCP servers. Currently no MCP servers are attached, and built-in tools (`run_command`, `read_file`, `search_web`, etc.) cover workspace needs.
+- **Decision**: Create `.agents/rules/aerobalance-project-rules.md` and three focused `.agents/skills/` (`aerobalance-checkpoint-workflow`, `aerobalance-aviation-domain`, `aerobalance-calculation-engine`). Defer installing optional MCP servers unless a concrete workflow bottleneck emerges; use `@playwright/test` locally for browser E2E testing.
+- **Alternatives Considered**: Installing external MCP servers (GitHub, Docs, DB) upfront.
+- **Consequences**: Keeps the toolchain simple, reproducible, credential-free, and fully functional inside the repository.
