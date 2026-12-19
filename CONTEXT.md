@@ -12,7 +12,7 @@
   - Never invent real-world aircraft POH/AFM limits, station arms, fuel weights, or CG envelopes.
   - All bundled example aircraft data must be fictional, synthetic, and prominently labeled as demonstration data.
   - Real aircraft operating data entered by users must include traceable `SourceReference` metadata and still carry an educational non-certification disclaimer.
-- **Current project status**: Phase 8 (Saving and persistence) completed; ready for Phase 9.
+- **Current project status**: Phase 9 (PDF reporting) completed; ready for Phase 10.
 
 ## 2. Technology Stack
 
@@ -27,34 +27,36 @@
 - **Linting & formatting**: ESLint `10.17.0` (`eslint-config-next 16.5.3` + `eslint-config-prettier 10.2.0`) + Prettier `3.10.3`
 - **Package manager**: `npm` (`11.19.0`, `package-lock.json`)
 - **Persistence strategy**: Local-first (`localStorage` + schema-validated JSON backup/restore via `AeroBalanceRepository` in `src/persistence/`; cloud DB/auth deferred unless required)
-- **PDF reporting**: To be selected in Phase 9 after verifying React/Next.js/Node 26 compatibility (`@react-pdf/renderer`, `jspdf`, or print-to-PDF evaluation)
+- **PDF reporting**: `jspdf 4.2.1` + `jspdf-autotable 5.0.9` with decoupled `ReportDocumentModel` & vector CG chart (`src/reports/`, ADR-010)
 - **Verified host runtime**: macOS `27.2.1` (`arm64`), `node v26.7.0`, `npm 11.19.0`, `git 2.54.0`
 
 ## 3. Architecture
 
 - **Application architecture**: Layered modular architecture inside Next.js App Router (`src/`), keeping domain math, persistence, reporting, and UI cleanly separated (detailed in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
-- **Implemented modules (Phases 1–8)**:
+- **Implemented modules (Phases 1–9)**:
   - `src/domain/aircraft/` — Pure TypeScript aircraft models, Zod schemas, polygon area check, bundled fictional demo profile `AeroTrainer AT-400 (Fictional Demo)`, and Vitest suite
   - `src/domain/loading/` — Pure loading item & configuration types, Zod schemas, immutable operations, and Vitest suite
   - `src/domain/calculations/` — Pure calculation engine (`engine.ts`), unit compatibility & conversion helpers (`units.ts`), precision-safe display formatters (`formatters.ts`), typed calculation results & issues (`types.ts`), and Vitest suite
   - `src/domain/envelope/` — Pure polygonal CG envelope geometry (`geometry.ts`), independent four-state weight-limit & envelope evaluator (`evaluator.ts`), typed results (`types.ts`), exports (`index.ts`), and Vitest suite (`__tests__/envelope.test.ts`)
   - `src/domain/scenarios/` — Pure immutable scenario cloning, editing, comparison diffing, Zod schemas, fictional demo presets (`types.ts`, `schemas.ts`, `operations.ts`, `index.ts`), and Vitest suite (`__tests__/scenarios.test.ts`)
   - `src/persistence/` — Decoupled repository contract (`repository.ts`), `localStorage`/memory storage adapters (`storage-adapter.ts`), Zod persistence & quarantine schemas (`schemas.ts`), `LocalStorageAeroBalanceRepository` with JSON backup export/restore (`local-storage-repository.ts`), and Vitest suite (`__tests__/persistence.test.ts`)
-  - `src/app/` — App Router layout shell (`layout.tsx`, `globals.css`), dashboard (`page.tsx`), aircraft profiles (`aircraft/page.tsx`), calculator (`calculator/page.tsx`), CG envelope (`envelope/page.tsx`), 2D simulator (`simulator/page.tsx`), scenarios (`scenarios/page.tsx`), settings (`settings/page.tsx`), guide (`guide/page.tsx`), and Phase 9 reports placeholder
+  - `src/reports/` — Library-agnostic `ReportDocumentModel` mapper (`types.ts`, `report-model.ts`), multi-page vector `jsPDF` exporter (`pdf-exporter.ts`, `index.ts`), and Vitest suite (`__tests__/reports.test.ts`)
+  - `src/app/` — App Router layout shell (`layout.tsx`, `globals.css`), dashboard (`page.tsx`), aircraft profiles (`aircraft/page.tsx`), calculator (`calculator/page.tsx`), CG envelope (`envelope/page.tsx`), 2D simulator (`simulator/page.tsx`), scenarios (`scenarios/page.tsx`), reports (`reports/page.tsx`), settings (`settings/page.tsx`), and guide (`guide/page.tsx`) — all 9 feature routes live
   - `src/components/providers/` — `AircraftProfileProvider`, `LoadingStateProvider`, `ScenarioProvider`, and `SettingsProvider` (SSR-safe async hydration, race-guarded auto-persistence, JSON backup import/export, and clean storage reset)
   - `src/components/aircraft/` — `AircraftWorkspace`, `AircraftProfileForm`, `ProfileDetailView`
   - `src/components/calculator/` — `CalculatorWorkspace`, `CalculationSummaryCards`, `EmptyBaselineCard`, `LoadingItemsEditor`, `StationBreakdownCard`, and RTL integration suite
   - `src/components/envelope/` — `CgEnvelopeChart` (Recharts `ScatterChart` + `Polygon`), `EvaluationDiagnostics`, `EnvelopeWorkspace`, and RTL integration suite
   - `src/components/simulator/` — Pure 2D longitudinal station/CG projection (`layout-geometry.ts`), interactive top-view SVG blueprint (`aircraft-diagram-2d.tsx`), `StationInspectorPanel`, `SimulatorWorkspace`, and Vitest unit + RTL integration tests
   - `src/components/scenarios/` — `ScenarioWorkspace`, `ScenarioEditorCard`, `ScenarioComparisonView`, shared evaluation badge helpers (`scenario-badges.ts`), and RTL integration tests
+  - `src/components/reports/` — `ReportWorkspace`, `ReportPreview` (printable sheet + source switcher + precision sync), and RTL integration tests
   - `src/components/settings/` — `SettingsWorkspace` (preferences, storage bucket diagnostics, two-step clear storage, JSON backup export/import) and RTL persistence reload integration suite
   - `src/components/dashboard/` — `DashboardOverview` (live telemetry, live Recharts CG envelope plot, four-state evaluation panel, and recent loading scenarios)
   - `src/components/layout/` — Responsive deep-navy desktop sidebar, mobile `Sheet` drawer (`app-shell.tsx`), shared active route list (`nav-links.tsx`, `nav-icons.tsx`)
   - `src/components/common/` — `DecimalInput`, `EducationalNoticeBanner`, `StatusIndicator`, `PageHeader`, `PhasePlaceholderCard`
   - `src/components/ui/` — shadcn/ui primitives (`alert`, `badge`, `button`, `card`, `checkbox`, `input`, `label`, `select`, `separator`, `sheet`, `textarea`)
   - `src/lib/` — Navigation registry (`navigation.ts`) and class helper (`utils.ts`)
-- **Planned modules (Phase 9+)**:
-  - `src/reports/` & `/reports` — Library-agnostic `ReportDocumentModel` and PDF exporter (Phase 9)
+- **Planned modules (Phase 10)**:
+  - `e2e/` (`@playwright/test`) + production setup/deployment `README.md` + final QA, security, dependency, and accessibility review (Phase 10)
 - **Important data structures implemented**:
   - `src/domain/aircraft/types.ts`: `MeasurementUnits`, `DataClassification`, `DataValidationStatus`, `SourceReference`, `LoadingStation`, `WeightLimits`, `CgEnvelopeDefinition`, `AircraftProfile`
   - `src/domain/loading/types.ts`: `LoadingItem`, `LoadingConfiguration`, `SupportedOrFutureWeightUnit`, `SupportedOrFutureArmUnit`
@@ -62,9 +64,10 @@
   - `src/domain/envelope/types.ts`: `ENVELOPE_EPSILON`, `EnvelopePoint`, `PolygonContainmentResult`, `WeightLimitItemCheck`, `SingleEnvelopeCheckResult`, `EvaluationReason`, `LoadingEvaluationResult`
   - `src/domain/scenarios/types.ts`: `ScenarioBaselineOverride`, `LoadingScenario`, `ScenarioEvaluationSnapshot`, `ScenarioStationDelta`, `ScenarioComparisonStatusDiff`, `ScenarioComparisonEntry`, `ScenarioComparisonResult`
   - `src/persistence/types.ts`: `PERSISTENCE_SCHEMA_VERSION`, `STORAGE_KEYS`, `SimulatorSettings`, `PersistedProfilesState`, `PersistedWorkbenchState`, `PersistedScenariosState`, `AeroBalanceBackupBundle`, `StorageLoadResult`, `StorageSaveResult`, `BackupImportResult`, `StorageUsageSummary`
+  - `src/reports/types.ts`: `ReportSourceSelection`, `ReportLoadingRow`, `ReportWeightLimitRow`, `ReportEnvelopePlotData`, `ReportDocumentModel`
 - **Calculation, envelope & scenario engine location**: `src/domain/calculations/`, `src/domain/envelope/`, and `src/domain/scenarios/` (100% pure TypeScript, zero UI/storage dependencies).
 - **Persistence architecture**: Decoupled repository pattern (`src/persistence/`), isolated from `src/domain/` and consuming domain Zod schemas strictly for read/import validation.
-- **Key implementation choices**: See [docs/DECISIONS.md](docs/DECISIONS.md) (ADR-001 through ADR-009).
+- **Key implementation choices**: See [docs/DECISIONS.md](docs/DECISIONS.md) (ADR-001 through ADR-010).
 
 ## 4. Development Rules
 
@@ -91,12 +94,12 @@ Defined permanently in [.agents/rules/aerobalance-project-rules.md](.agents/rule
 
 ## 6. Current Development Position
 
-- **Current phase**: PHASE 8 – Saving and persistence
-- **Current checkpoint**: PHASE 8
+- **Current phase**: PHASE 9 – PDF reporting
+- **Current checkpoint**: PHASE 9
 - **Checkpoint status**: Completed
-- **Last completed checkpoint**: PHASE 8 – Saving and persistence
-- **Next checkpoint**: PHASE 9 – PDF reporting
-- **Current objective**: Completed decoupled local-first persistence (`src/persistence/`), SSR-safe client hydration and auto-saving across providers, schema-validated JSON backup export/restore, and the `/settings` workspace; ready to implement educational PDF weight-and-balance report generation in Phase 9.
+- **Last completed checkpoint**: PHASE 9 – PDF reporting
+- **Next checkpoint**: PHASE 10 – Complete QA, security, and release preparation
+- **Current objective**: Completed library-agnostic report model mapping (`src/reports/report-model.ts`), multi-page vector PDF generation (`jspdf 4.2.1` + `jspdf-autotable 5.0.9`), and `/reports` live preview and PDF/print export; ready for final QA, browser E2E testing, accessibility/security review, and release documentation in Phase 10.
 
 ## 7. Completed Work
 
@@ -143,31 +146,34 @@ Defined permanently in [.agents/rules/aerobalance-project-rules.md](.agents/rule
 ### PHASE 8 – Saving and persistence
 - **Date**: 2026-12-18
 - **Objective**: Design and implement decoupled local-first persistence (`src/persistence/`), wire SSR-safe async hydration and race-guarded auto-saving across app providers, and build the `/settings` workspace for unit/display preferences, storage health diagnostics, and schema-validated JSON backup export/import.
+- **Verification result**: Domain isolation check, format, typecheck, lint, Vitest (65/65), Next.js production build, and HTTP `200` checks on `/`, `/calculator`, `/envelope`, `/simulator`, `/scenarios`, and `/settings` passed.
+
+### PHASE 9 – PDF reporting
+- **Date**: 2026-12-18
+- **Objective**: Research compatible PDF libraries (ADR-007/ADR-010), design a pure report document mapper (`src/reports/`), generate printable & downloadable multi-page educational PDF reports with vector CG envelope visualization and mandatory disclaimers, and wire `/reports`.
 - **Files created**:
-  - `src/persistence/{types,schemas,storage-adapter,repository,local-storage-repository,index}.ts`
-  - `src/persistence/__tests__/persistence.test.ts`
-  - `src/components/providers/settings-provider.tsx`
-  - `src/components/settings/settings-workspace.tsx`
-  - `src/components/settings/__tests__/settings-workspace.test.tsx`
+  - `src/reports/{types,report-model,pdf-exporter,index}.ts`
+  - `src/reports/__tests__/reports.test.ts`
+  - `src/components/reports/{report-preview,report-workspace}.tsx`
+  - `src/components/reports/__tests__/report-workspace.test.tsx`
 - **Files modified**:
-  - `src/components/providers/{aircraft-profile-provider,loading-state-provider,scenario-provider}.tsx` (added optional `repository` injection, SSR-safe async `useEffect` hydration, mutation-gated persistence, recovery notices, replace/clear helpers)
-  - `src/components/layout/app-shell.tsx` (mounted `SettingsProvider`)
-  - `src/app/settings/page.tsx` (renders `SettingsWorkspace`)
-  - `src/components/{calculator,envelope,simulator,scenarios}/__tests__/*.test.tsx` (`window.localStorage.clear()` added to `afterEach` for test isolation)
-  - `docs/TESTING.md`, `CONTEXT.md`
+  - `package.json`, `package-lock.json` (added `jspdf ^4.2.1`, `jspdf-autotable ^5.0.9`)
+  - `src/app/reports/page.tsx` (renders `ReportWorkspace`)
+  - `docs/DECISIONS.md` (added ADR-010), `docs/TESTING.md`, `CONTEXT.md`
 - **Implemented features**:
-  - `LocalStorageAeroBalanceRepository` implementing `AeroBalanceRepository` across 4 partitioned schema-versioned keys (`aerobalance.v1.{profiles,workbench,scenarios,settings}`) with `KeyValueStorageAdapter` (`window.localStorage` guard + `createMemoryStorageAdapter` fallback), transient `NaN` weight sanitization on save, per-record Zod quarantine (`validateProfileArrayWithQuarantine`, `validateScenarioArrayWithQuarantine`), quota-error detection, byte usage summary, and full JSON backup export/validation (`exportBackupJson`, `parseAndValidateBackupJson`).
-  - SSR-safe provider hydration using async `Promise.then(...)` loading + `hasUserMutatedRef` race protection so browser reload preserves custom profiles, workbench sessions, scenarios, and preferences without overwriting stored data on mount or leaking SSR state.
-  - `/settings` workspace supporting weight/CG precision preferences, default zero-fuel plot & clear-confirmation preferences, storage usage breakdown by bucket, inline recovery/corruption banners, two-step "Clear All Local Data" reset, downloadable JSON backup export (`Blob` with `data:` fallback), file upload / pasted JSON restore with strict Zod validation, and educational disclaimers on backups.
+  - `buildReportDocumentModel` mapping active workbench or scenario results strictly from `calculateWeightAndBalance` & `evaluateWeightAndBalance` into structured sections respecting `/settings` weight/CG decimal precision, traceable `SourceReference` metadata, and missing-envelope `"Unavailable"` safeguards.
+  - `generateWeightBalancePdf` producing letter-size multi-page PDF documents with deep-navy masthead, prominent demo/educational notices, loading breakdown `autoTable` (`showHead: "everyPage"`), vector CG envelope plot (`moveTo`/`lineTo`/`close`/`fillStroke`, calibrated axes, MTOW line, ZFW & operating markers, or explicit unavailable notice), four-state validation summary, weight limits table, diagnostic findings, and running page `X of Y` footers on every page.
+  - `downloadReportPdf` using `application/pdf` Blob URLs with automatic `datauristring` fallback for restricted environments.
+  - `/reports` interactive `ReportWorkspace` + `ReportPreview` supporting source switching (Active Workbench vs any saved scenario), optional custom title override, `Download PDF Report`, and `Print Report View` (`window.print()`).
 - **Important decisions**:
-  - Partitioned browser storage into 4 independent versioned keys rather than one monolithic key so corruption in one slice never wipes unrelated valid aircraft profiles or scenarios, while still supporting unified backup JSON export/import.
-  - Made `AeroBalanceRepository` methods async (`Promise<...>`) so providers hydrate cleanly via `useEffect` async callbacks without violating React 19 `react-hooks/set-state-in-effect` rules or server prerendering under Next 16 `cacheComponents: true`.
+  - Selected `jsPDF` + functional `autoTable(doc, ...)` over `@react-pdf/renderer` (ADR-010) to avoid React 19 custom reconciler coupling, support crisp vector CG polygons cleanly, and enable binary `%PDF-1.` + multi-page verification inside Vitest Node tests.
+  - Added ASCII/WinAnsi typography normalization (`toPdfSafeText`) so Helvetica built-in PDF fonts render em-dashes, multiplication signs, and spaces predictably across PDF viewers, plus static prerender fallback date inside `ReportWorkspace` for Next 16 `cacheComponents: true` compliance.
 - **Verification performed**:
-  - Domain isolation check across `src/domain/` confirming zero React, Next.js, DOM, or persistence imports
-  - `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm run test` (`65` passing tests across `14` test files, including `5` pure persistence unit tests and `3` RTL `SettingsWorkspace` reload/corruption/backup integration tests)
+  - Domain isolation check across `src/domain/` confirming zero React, Next.js, DOM, storage, or PDF library imports
+  - `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm run test` (`70` passing tests across `16` test files, including `3` report/binary PDF tests and `2` RTL `ReportWorkspace` integration tests)
   - `npm run build` (Next.js 16.5.3 Turbopack production build across all 12 static routes, run outside sandbox)
-  - `next start -p 3100` HTTP smoke check confirming HTTP `200` on `/`, `/calculator`, `/envelope`, `/simulator`, `/scenarios`, and `/settings` (run outside sandbox)
-- **Verification result**: All static checks, unit/component tests (65/65), production build, and HTTP route checks passed after final edits. Real headless browser E2E testing (Playwright) remains pending until Phase 10.
+  - `next start -p 3100` HTTP smoke check confirming HTTP `200` on all 9 app routes (`/`, `/aircraft`, `/calculator`, `/envelope`, `/simulator`, `/scenarios`, `/reports`, `/settings`, `/guide`) (run outside sandbox)
+- **Verification result**: All static checks, unit/component tests (70/70), production build, and HTTP route checks passed after final edits. Real headless browser E2E testing (Playwright) moves into active execution in Phase 10.
 
 ## 8. Current Implementation State
 
@@ -180,18 +186,19 @@ Defined permanently in [.agents/rules/aerobalance-project-rules.md](.agents/rule
   - Interactive 2D aircraft loading simulator (`src/components/simulator/`, `/simulator`) synced live with `LoadingStateProvider`.
   - Pure scenario management & comparison engine (`src/domain/scenarios/`) + `/scenarios` workspace & Dashboard recent scenarios integration.
   - Decoupled local-first persistence (`src/persistence/`), cross-reload provider hydration, JSON backup export/restore, and `/settings` workspace.
-  - Interactive `/aircraft`, `/calculator`, `/envelope`, `/simulator`, `/scenarios`, `/settings`, `/guide`, and live Dashboard (`/`).
-- **Incomplete functionality**: PDF reporting (Phase 9) and Playwright E2E suite (Phase 10).
-- **Existing UI screens**: `/`, `/aircraft`, `/calculator`, `/envelope`, `/simulator`, `/scenarios`, `/settings`, `/guide` (all live), plus `/reports` placeholder.
-- **Existing API functionality**: None yet.
+  - Pure report model builder & multi-page vector PDF exporter (`src/reports/`) + `/reports` preview & download workspace.
+  - All 9 application screens live: `/`, `/aircraft`, `/calculator`, `/envelope`, `/simulator`, `/scenarios`, `/reports`, `/settings`, `/guide`.
+- **Incomplete functionality**: Full Playwright E2E suite, comprehensive accessibility/security/dependency QA audit, and installation/deployment `README.md` (Phase 10).
+- **Existing UI screens**: All 9 planned screens (`/`, `/aircraft`, `/calculator`, `/envelope`, `/simulator`, `/scenarios`, `/reports`, `/settings`, `/guide`) live and prerendered cleanly.
+- **Existing API functionality**: None required (client-first educational architecture per ADR-005).
 - **Existing calculations**: Calculation, polygonal CG envelope evaluation, and scenario comparison engines live in `src/domain/calculations/`, `src/domain/envelope/`, and `src/domain/scenarios/`.
-- **Existing data models**: Aircraft, loading, calculation, envelope evaluation, and scenario models under `src/domain/`; storage and settings contracts under `src/persistence/`.
-- **Existing tests**: 65 passing Vitest tests across 14 files (pure domain unit tests, persistence repository tests, simulator geometry tests, and RTL integration tests).
+- **Existing data models**: Aircraft, loading, calculation, envelope evaluation, and scenario models under `src/domain/`; persistence contracts under `src/persistence/`; report document contracts under `src/reports/`.
+- **Existing tests**: 70 passing Vitest tests across 16 files (pure domain tests, persistence tests, report/binary PDF tests, simulator geometry tests, and RTL integration tests).
 
 ## 9. Technical Decisions
 
-- **ADR-001 to ADR-009**: Documented in [docs/DECISIONS.md](docs/DECISIONS.md).
-- **Phase 2–8 Implementation Choices**:
+- **ADR-001 to ADR-010**: Documented in [docs/DECISIONS.md](docs/DECISIONS.md).
+- **Phase 2–9 Implementation Choices**:
   - `DecimalInput` safe numeric entry and `SourceReference` enforcement for documented user limits.
   - Neumaier compensated summation, `-0` normalization, grouped `stationTotals`, and presentation-only `formatters.ts`.
   - Per-profile `LoadingStateProvider` with non-destructive empty-baseline simulation overrides, live envelope evaluation, and atomic `loadConfigurationForProfile` snapshot restore.
@@ -199,13 +206,13 @@ Defined permanently in [.agents/rules/aerobalance-project-rules.md](.agents/rule
   - Proportional 2D SVG projection (`buildSimulatorProjection`) with horizontal station clustering and mirrored wing fuel display, paired with keyboard/dropdown station reassignment alongside HTML5 drag-and-drop (deferring Three.js post-MVP).
   - Pure scenario cloning and strict same-profile/same-unit comparison diffing in `src/domain/scenarios/`, avoiding cross-datum arithmetic while allowing side-by-side status awareness.
   - Partitioned async `localStorage` persistence (`AeroBalanceRepository`) with schema-version envelopes, per-record Zod quarantine, race-guarded `hasUserMutatedRef` writes, and downloadable/pasted JSON backup validation.
+  - Decoupled `ReportDocumentModel` + `jsPDF 4.2.1` + functional `jspdf-autotable 5.0.9` with native vector CG polygon plotting, WinAnsi text normalization, and prerender-safe timestamp handling (ADR-010).
 
 ## 10. Known Issues and Risks
 
 - **Sandbox Loopback Socket Restriction**: `npm run build` (Turbopack child processes) and local `next start` / `next dev` probes require `BypassSandbox: true`; `format:check`, `typecheck`, `lint`, `test`, and `npm install --cache /tmp/npm-cache` work inside the sandbox.
-- **Phases 7–8 Uncommitted Changes**: Working tree holds uncommitted Phases 7–8 changes on top of commit `cdbab78`.
-- **Headless Browser Verification Pending**: `@playwright/test` is not installed yet; real Chromium viewport, persistence across actual browser reloads, PDF export, and accessibility testing are planned for Phase 10.
-- **PDF Library Selection Risk (Phase 9)**: Per ADR-007, evaluate official docs and React `19.3.1` / Next `16.5.3` / Node `26.7.0` compatibility (`jspdf` vs `@react-pdf/renderer` vs browser print stylesheet) before installing a PDF library in Phase 9, keeping report model assembly library-agnostic under `src/reports/`.
+- **Phases 7–9 Uncommitted Changes**: Working tree holds uncommitted Phases 7–9 changes on top of commit `cdbab78`.
+- **Headless Browser Verification Pending (Phase 10 target)**: `@playwright/test` has not been installed or run against real desktop (`1280x800+`) and mobile (`375x812`) browser viewports yet; Phase 10 must install/run Playwright E2E workflows covering real reloads, responsive navigation, simulator drag/select, scenario comparison, and PDF downloads, plus review dependency audit (`npm audit`), accessibility, and `README.md` setup/deployment instructions.
 
 ## 11. User Decisions and Requirements
 
@@ -218,32 +225,31 @@ Defined permanently in [.agents/rules/aerobalance-project-rules.md](.agents/rule
 ## 12. Open Questions
 
 ### Blocking Questions
-- None. Phase 9 (`PDF reporting`) is ready to start immediately upon `Continue from CONTEXT.md`.
+- None. Phase 10 (`Complete QA, security, and release preparation`) is ready to start immediately upon `Continue from CONTEXT.md`.
 
 ### Non-Blocking Questions
-- Confirm post-MVP if optional cloud persistence / database sync or metric (`kg`/`mm`) UI toggle will be requested beyond the MVP scope.
+- Confirm post-MVP if optional cloud persistence / database sync or metric (`kg`/`mm`) UI toggle will be wanted beyond the MVP scope.
 
 ### Optional Future Suggestions
-- Consider installing `@playwright/test` during Phase 10 to verify desktop/mobile interactive flows, persistence across actual browser reloads, PDF downloads, and accessibility end-to-end in Chromium.
+- Install Playwright Chromium cleanly (if local browser binaries aren't cached yet, ask/use approved network permission if needed) during Phase 10 to verify live desktop & mobile E2E workflows.
 
 ## 13. Next Action
 
-- **Next checkpoint ID**: PHASE 9 – PDF reporting
-- **Objective**: Design and implement educational printable & downloadable PDF Weight & Balance reports on `/reports` via a decoupled report builder module (`src/reports/`) and a vetted stable PDF library verified compatible with Next.js `16.5.3` + React `19.3.1` + Node `26.7.0`, including application branding, aircraft profile + source reference/revision or clear `FICTIONAL DEMO DATA — NOT FOR FLIGHT` stamp, configuration metadata, timestamp, empty baseline, loading table with individual moments, total weight/moment/CG, CG envelope boundary visualization (when available), separate four-state validation details, multi-page support, and prominent educational non-operational disclaimers.
+- **Next checkpoint ID**: PHASE 10 – Complete QA, security, and release preparation
+- **Objective**: Conduct thorough end-to-end verification and release readiness across architecture, calculations, aviation data safety, forms/validation, responsiveness, accessibility, security (`npm audit`), performance, Playwright E2E browser workflows, unit/integration suites, lint/typecheck/production build, and create production installation/configuration/deployment documentation (`README.md`).
 - **Starting files or modules**:
-  - `src/reports/` (`types.ts`, `report-model.ts`, `pdf-exporter.ts`, `index.ts`, `__tests__/reports.test.ts`)
-  - `src/components/reports/` (`report-workspace.tsx`, `report-preview.tsx`, `__tests__/report-workspace.test.tsx`)
-  - `src/app/reports/page.tsx` (wire `ReportWorkspace`)
-  - `package.json` (after verifying stable PDF library documentation & React 19 / Next 16 compatibility via official npm/docs checks)
+  - `e2e/` & `playwright.config.ts` (`@playwright/test` setup and `test:e2e` script)
+  - Full codebase review across `src/domain/`, `src/persistence/`, `src/reports/`, `src/components/`, and `src/app/`
+  - `README.md`, `docs/TESTING.md`, `docs/PROJECT_PLAN.md`, `docs/ARCHITECTURE.md` (final documentation sync)
 - **Prerequisites**:
-  - Read `aerobalance-checkpoint-workflow`, `aerobalance-aviation-domain`, and `aerobalance-calculation-engine` skills before designing report models and PDF templates.
-  - Benchmark/verify candidate PDF libraries (`jspdf` + `jspdf-autotable` vs `@react-pdf/renderer`) against Node `v26.7.0` / React `19.3.1` / Next `16.5.3` per ADR-007 before installation.
-  - Build pure `ReportDocumentModel` derived 100% from `calculateWeightAndBalance` & `evaluateWeightAndBalance` outputs with zero independent math in templates, explicit fictional demo stamps, and zero airworthiness/compliance claims.
+  - Read `aerobalance-checkpoint-workflow`, `aerobalance-aviation-domain`, and `aerobalance-calculation-engine` skills and `.agents/rules/aerobalance-project-rules.md`.
+  - Verify critical bug fixes without regressions across existing 70 Vitest tests.
 - **Acceptance criteria**:
-  - Generated PDF content agrees mathematically and consistently with active workbench or selected scenario configuration across single- and multi-page layouts.
-  - Fictional demo profiles are unmistakably stamped; missing envelopes/limits clearly show unavailable evaluation states; mandatory educational disclaimer appears cleanly.
-  - `/reports` preview and PDF download work cleanly; `format:check`, `typecheck`, `lint`, `test`, and `build` pass.
-- **Known dependencies**: Existing `src/domain/`, `LoadingStateProvider`, `ScenarioProvider`, `SettingsProvider`, plus evaluated PDF generator dependency in Phase 9.
+  - All important calculations, envelope validation, scenario comparisons, persistence, and PDF report outputs remain verified with zero unresolved critical or high-severity issues.
+  - Critical workflows pass end-to-end Playwright browser tests on desktop (`1280x800`) and mobile (`375x812`) viewports with accessibility/keyboard navigation verified.
+  - Security/dependency audit (`npm audit`), ESLint, Prettier, `next typegen && tsc --noEmit`, Vitest, and `npm run build` pass.
+  - Educational limitations remain visible across UI and reports; `README.md` documents install, configure, run, test, and deployment procedures cleanly.
+- **Known dependencies**: `@playwright/test` (to be added in Phase 10).
 
 ## 14. Change History
 
@@ -256,3 +262,4 @@ Defined permanently in [.agents/rules/aerobalance-project-rules.md](.agents/rule
 - **2026-12-17 (PHASE 6)**: Built the 2D interactive aircraft loading simulator (`src/components/simulator/`, `/simulator`) with proportional SVG station projection, wing fuel mirrors, drag-and-drop and keyboard/select station loading controls synced live with `LoadingStateProvider`, compact Recharts envelope plot, diagnostics, and 6 new tests (49 total passing; Phases 1–6 committed in `cdbab78`).
 - **2026-12-18 (PHASE 7)**: Implemented pure immutable scenario management & comparison engine (`src/domain/scenarios/`), `ScenarioProvider`, `/scenarios` comparison workspace, Dashboard recent scenarios card, and 8 new tests (57 total passing).
 - **2026-12-18 (PHASE 8)**: Implemented decoupled `LocalStorageAeroBalanceRepository` (`src/persistence/`), Zod recovery & quarantine validators, SSR-safe async hydration across all providers, JSON backup export/restore, `/settings` workspace, and 8 new tests (65 total passing).
+- **2026-12-18 (PHASE 9)**: Implemented `ReportDocumentModel` (`src/reports/`), multi-page vector `jsPDF` + `jspdf-autotable` exporter (ADR-010), interactive `/reports` preview & download workspace, and 5 new tests (70 total passing).

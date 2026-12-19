@@ -1,8 +1,8 @@
 # AeroBalance – Testing & Verification Strategy
 
-## 1. Current Status (Phase 8)
+## 1. Current Status (Phase 9)
 
-Static analysis, formatting, pure domain unit tests (aircraft, loading, calculations, envelope, scenarios), decoupled persistence & backup validation unit tests (`src/persistence/`), simulator projection tests, and React Testing Library (`jsdom`) integration tests (`/calculator`, `/envelope`, `/simulator`, `/scenarios`, `/settings`) are configured and active (**TypeScript `tsc --noEmit`**, **Next.js `next typegen`**, **ESLint**, **Prettier**, **Vitest**, and **`@testing-library/react`**). **Playwright** (`@playwright/test`) will be added for end-to-end browser verification in Phase 10.
+Static analysis, formatting, pure domain unit tests (aircraft, loading, calculations, envelope, scenarios), decoupled persistence unit tests (`src/persistence/`), PDF report model & binary output tests (`src/reports/`), simulator projection tests, and React Testing Library (`jsdom`) integration tests (`/calculator`, `/envelope`, `/simulator`, `/scenarios`, `/settings`, `/reports`) are configured and active (**TypeScript `tsc --noEmit`**, **Next.js `next typegen`**, **ESLint**, **Prettier**, **Vitest**, and **`@testing-library/react`**). **Playwright** (`@playwright/test`) E2E verification is scheduled next in Phase 10.
 
 ## 2. Testing Pyramid & Tools
 

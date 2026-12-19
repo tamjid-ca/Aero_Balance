@@ -79,3 +79,11 @@ This log captures key architectural decisions (ADRs) made across checkpoints.
 - **Alternatives Considered**: Keeping `next/font/google` or disabling Turbopack defaults.
 - **Consequences**: Offline/deterministic builds succeed without external font network requests, `tsc --noEmit` validates Next 16 route types cleanly, and Turbopack production builds remain standard (requiring loopback socket permission outside restricted sandboxes).
 
+## ADR-010: jsPDF + jspdf-autotable for Educational PDF Generation
+
+- **Status**: Accepted (Phase 9)
+- **Context**: Closing ADR-007 on Next.js `16.5.3`, React `19.3.1`, and Node `26.7.0`. `@react-pdf/renderer` ships a custom React reconciler and Yoga layout runtime that couples tightly to React internals and browser canvas/WASM setup, whereas `jsPDF 4.2.1` + `jspdf-autotable 5.0.9` operate as pure TypeScript libraries independent of React and execute cleanly both in client event handlers and directly inside Vitest Node tests.
+- **Decision**: Use `jspdf` (`^4.2.1`) and functional `autoTable(doc, options)` from `jspdf-autotable` (`^5.0.9`) consuming a decoupled `ReportDocumentModel` built in `src/reports/report-model.ts`, drawing vector CG envelope boundaries via native PDF path primitives (`moveTo`/`lineTo`/`close`/`fillStroke`).
+- **Alternatives Considered**: `@react-pdf/renderer` and HTML-to-canvas DOM snapshotting (`html2canvas`).
+- **Consequences**: Zero React 19 reconciler coupling, native crisp vector charts and automatic multi-page tables without raster blur, direct binary verification in Vitest, and clean print CSS support on `/reports`.
+
