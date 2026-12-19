@@ -51,6 +51,14 @@ interface LoadingStateContextValue {
   resetItemsToZero: () => void;
   resetAllToProfileDefaults: () => void;
   loadFictionalDemoExample: () => void;
+  loadConfigurationForProfile: (
+    profileId: string,
+    snapshot: {
+      items: readonly LoadingItem[];
+      baselineOverride: EmptyBaselineOverride | null;
+      selectedEnvelopeId?: string;
+    }
+  ) => void;
 }
 
 const LoadingStateContext = React.createContext<LoadingStateContextValue | null>(null);
@@ -217,6 +225,35 @@ export function LoadingStateProvider({ children }: { children: React.ReactNode }
     }));
   }, [selectedProfile]);
 
+  const loadConfigurationForProfile = React.useCallback(
+    (
+      targetProfileId: string,
+      snapshot: {
+        items: readonly LoadingItem[];
+        baselineOverride: EmptyBaselineOverride | null;
+        selectedEnvelopeId?: string;
+      }
+    ) => {
+      setSessions((prev) => ({
+        ...prev,
+        [targetProfileId]: {
+          items: snapshot.items.map((item) => ({ ...item })),
+          baselineOverride: snapshot.baselineOverride
+            ? { ...snapshot.baselineOverride }
+            : null,
+        },
+      }));
+      const nextEnvelopeId = snapshot.selectedEnvelopeId;
+      if (nextEnvelopeId) {
+        setSelectedEnvelopeByProfile((prev) => ({
+          ...prev,
+          [targetProfileId]: nextEnvelopeId,
+        }));
+      }
+    },
+    []
+  );
+
   const effectiveProfile = React.useMemo<AircraftProfile | undefined>(() => {
     if (!selectedProfile) {
       return undefined;
@@ -297,6 +334,7 @@ export function LoadingStateProvider({ children }: { children: React.ReactNode }
       resetItemsToZero,
       resetAllToProfileDefaults,
       loadFictionalDemoExample,
+      loadConfigurationForProfile,
     }),
     [
       activeSession.items,
@@ -316,6 +354,7 @@ export function LoadingStateProvider({ children }: { children: React.ReactNode }
       resetItemsToZero,
       resetAllToProfileDefaults,
       loadFictionalDemoExample,
+      loadConfigurationForProfile,
     ]
   );
 

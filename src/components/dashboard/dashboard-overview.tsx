@@ -18,6 +18,11 @@ import { CgEnvelopeChart } from "@/components/envelope/cg-envelope-chart";
 import { getNavIcon } from "@/components/layout/nav-icons";
 import { useAircraftProfiles } from "@/components/providers/aircraft-profile-provider";
 import { useLoadingState } from "@/components/providers/loading-state-provider";
+import { useScenarios } from "@/components/providers/scenario-provider";
+import {
+  getCgEnvelopeBadge,
+  getWeightLimitsBadge,
+} from "@/components/scenarios/scenario-badges";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -40,6 +45,8 @@ export function DashboardOverview() {
     evaluationResult,
     isBaselineModified,
   } = useLoadingState();
+  const { scenariosForSelectedProfile, snapshotsById, loadScenarioIntoWorkbench } =
+    useScenarios();
   const quickActionRoutes = NAV_ITEMS.filter((item) => item.href !== "/");
 
   const isDemo = selectedProfile?.dataClassification === "demonstration";
@@ -404,6 +411,89 @@ export function DashboardOverview() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Recent Scenarios & Quick Compare */}
+      <Card className="border-border bg-card shadow-xs">
+        <CardHeader className="border-b border-border/60">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <CardTitle className="text-base font-semibold">
+                Recent Loading Scenarios
+              </CardTitle>
+              <CardDescription>
+                Saved and preset loading cases for{" "}
+                {selectedProfile?.name ?? "selected aircraft"} ready for comparison or
+                one-click activation.
+              </CardDescription>
+            </div>
+            <Button asChild variant="outline" size="sm" className="min-h-11 sm:min-h-9">
+              <Link href="/scenarios">
+                <GitCompareArrows aria-hidden="true" className="size-4" />
+                Compare Scenarios
+              </Link>
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-4">
+          {scenariosForSelectedProfile.length === 0 ? (
+            <p className="text-sm text-muted-foreground">
+              No scenarios created for this aircraft profile yet. Capture or create one
+              in{" "}
+              <Link href="/scenarios" className="text-sky-700 underline">
+                Scenarios
+              </Link>
+              .
+            </p>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-3">
+              {scenariosForSelectedProfile.slice(0, 3).map((scenario) => {
+                const snap = snapshotsById[scenario.id];
+                const calc = snap?.calculation;
+                const evalRes = snap?.evaluation;
+                const weightBadge = getWeightLimitsBadge(evalRes?.weightLimitsState);
+                const envBadge = getCgEnvelopeBadge(evalRes?.cgEnvelopeState);
+
+                return (
+                  <div
+                    key={scenario.id}
+                    className="flex flex-col justify-between gap-3 rounded-lg border border-border bg-muted/20 p-3.5"
+                  >
+                    <div className="space-y-1.5">
+                      <p className="text-sm font-semibold text-foreground">
+                        {scenario.name}
+                      </p>
+                      <p className="font-mono text-xs text-muted-foreground tabular-nums">
+                        {calc?.status === "valid"
+                          ? `${formatWeight(calc.totalWeight, weightUnit, 1)} · CG ${formatCg(calc.cg, armUnit, 2)}`
+                          : "Evaluation incomplete"}
+                      </p>
+                      <div className="flex flex-wrap gap-1.5 pt-0.5">
+                        <StatusIndicator
+                          variant={weightBadge.variant}
+                          label={weightBadge.label}
+                        />
+                        <StatusIndicator
+                          variant={envBadge.variant}
+                          label={envBadge.label}
+                        />
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => loadScenarioIntoWorkbench(scenario.id)}
+                      className="min-h-10 w-full sm:min-h-8"
+                    >
+                      Load into Workbench
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
       {/* Quick Actions & Roadmap Directory */}
       <section aria-labelledby="workspace-modules-heading" className="space-y-3">
