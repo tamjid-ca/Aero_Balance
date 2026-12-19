@@ -209,7 +209,7 @@ export function SettingsWorkspace() {
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <Label htmlFor="settings-weight-decimals">
-                  Weight Display Decimals
+                  Weight Decimals (Reports)
                 </Label>
                 <Select
                   value={String(settings.weightPrecisionDecimals)}
@@ -232,7 +232,9 @@ export function SettingsWorkspace() {
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="settings-cg-decimals">CG / Arm Decimals</Label>
+                <Label htmlFor="settings-cg-decimals">
+                  CG / Arm Decimals (Reports)
+                </Label>
                 <Select
                   value={String(settings.cgPrecisionDecimals)}
                   onValueChange={(value) => {

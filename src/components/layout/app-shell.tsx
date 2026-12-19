@@ -111,7 +111,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       </a>
 
       {/* Desktop Deep-Navy Navigation Rail */}
-      <aside className="hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex lg:w-72 lg:shrink-0 lg:flex-col">
+      <aside className="hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex lg:w-72 lg:shrink-0 lg:flex-col print:hidden">
         <div className="flex h-16 items-center border-b border-sidebar-border px-4">
           <SidebarBrand />
         </div>
@@ -122,7 +122,7 @@ function AppShellInner({ children }: { children: React.ReactNode }) {
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Operations Bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-card/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border bg-card/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8 print:hidden">
           <div className="flex min-w-0 items-center gap-3">
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>

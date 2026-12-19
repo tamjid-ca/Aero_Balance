@@ -12,7 +12,7 @@
   - Never invent real-world aircraft POH/AFM limits, station arms, fuel weights, or CG envelopes.
   - All bundled example aircraft data must be fictional, synthetic, and prominently labeled as demonstration data.
   - Real aircraft operating data entered by users must include traceable `SourceReference` metadata and still carry an educational non-certification disclaimer.
-- **Current project status**: Phase 9 (PDF reporting) completed; ready for Phase 10.
+- **Current project status**: Phase 10 (Complete QA, security, and release preparation) completed — MVP Phases 0–10 verified and release-ready.
 
 ## 2. Technology Stack
 
@@ -23,7 +23,7 @@
 - **Forms & validation**: React Hook Form `7.93.0` + Zod `4.6.7` + `@hookform/resolvers 7.0.22`
 - **Charting library**: Recharts `3.11.3` (`ScatterChart` + `Polygon` + `ReferenceLine` + `ResponsiveContainer`)
 - **Interactive visualization**: Custom 2D SVG aircraft loading layout (Phase 6); 3D (Three.js / React Three Fiber) deferred unless post-MVP value is justified
-- **Testing framework**: Vitest `5.1.2` (`vitest.config.mts` + `@vitejs/plugin-react 6.3.1`) + React Testing Library `16.3.3` (`@testing-library/jest-dom 8.0.0`, `@testing-library/user-event 14.6.15`, `jsdom 31.3.0`); Playwright (`@playwright/test`) planned for E2E verification
+- **Testing framework**: Vitest `5.1.2` (`vitest.config.mts` + `@vitejs/plugin-react 6.3.1`) + React Testing Library `16.3.3` (`@testing-library/jest-dom 8.0.0`, `@testing-library/user-event 14.6.15`, `jsdom 31.3.0`) + Playwright (`@playwright/test`) E2E suites (`e2e/`)
 - **Linting & formatting**: ESLint `10.17.0` (`eslint-config-next 16.5.3` + `eslint-config-prettier 10.2.0`) + Prettier `3.10.3`
 - **Package manager**: `npm` (`11.19.0`, `package-lock.json`)
 - **Persistence strategy**: Local-first (`localStorage` + schema-validated JSON backup/restore via `AeroBalanceRepository` in `src/persistence/`; cloud DB/auth deferred unless required)
@@ -33,7 +33,7 @@
 ## 3. Architecture
 
 - **Application architecture**: Layered modular architecture inside Next.js App Router (`src/`), keeping domain math, persistence, reporting, and UI cleanly separated (detailed in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
-- **Implemented modules (Phases 1–9)**:
+- **Implemented modules (Phases 1–10)**:
   - `src/domain/aircraft/` — Pure TypeScript aircraft models, Zod schemas, polygon area check, bundled fictional demo profile `AeroTrainer AT-400 (Fictional Demo)`, and Vitest suite
   - `src/domain/loading/` — Pure loading item & configuration types, Zod schemas, immutable operations, and Vitest suite
   - `src/domain/calculations/` — Pure calculation engine (`engine.ts`), unit compatibility & conversion helpers (`units.ts`), precision-safe display formatters (`formatters.ts`), typed calculation results & issues (`types.ts`), and Vitest suite
@@ -51,12 +51,14 @@
   - `src/components/reports/` — `ReportWorkspace`, `ReportPreview` (printable sheet + source switcher + precision sync), and RTL integration tests
   - `src/components/settings/` — `SettingsWorkspace` (preferences, storage bucket diagnostics, two-step clear storage, JSON backup export/import) and RTL persistence reload integration suite
   - `src/components/dashboard/` — `DashboardOverview` (live telemetry, live Recharts CG envelope plot, four-state evaluation panel, and recent loading scenarios)
-  - `src/components/layout/` — Responsive deep-navy desktop sidebar, mobile `Sheet` drawer (`app-shell.tsx`), shared active route list (`nav-links.tsx`, `nav-icons.tsx`)
+  - `src/components/layout/` — Responsive deep-navy desktop sidebar, mobile `Sheet` drawer (`app-shell.tsx`), shared active route list (`nav-links.tsx`, `nav-icons.tsx`) with `print:hidden` print styling
   - `src/components/common/` — `DecimalInput`, `EducationalNoticeBanner`, `StatusIndicator`, `PageHeader`, `PhasePlaceholderCard`
   - `src/components/ui/` — shadcn/ui primitives (`alert`, `badge`, `button`, `card`, `checkbox`, `input`, `label`, `select`, `separator`, `sheet`, `textarea`)
   - `src/lib/` — Navigation registry (`navigation.ts`) and class helper (`utils.ts`)
-- **Planned modules (Phase 10)**:
-  - `e2e/` (`@playwright/test`) + production setup/deployment `README.md` + final QA, security, dependency, and accessibility review (Phase 10)
+  - `e2e/` & `playwright.config.ts` — Playwright end-to-end desktop (`1280x800`) and mobile (`375x812`) workflow tests
+  - `README.md` — Production installation, configuration, testing, and deployment documentation
+- **Planned future enhancements (Post-MVP)**:
+  - Metric units toggle (`kg`, `mm`), optional cloud sync / user accounts, optional 3D cabin visualization only when warranted beyond the 2D MVP.
 - **Important data structures implemented**:
   - `src/domain/aircraft/types.ts`: `MeasurementUnits`, `DataClassification`, `DataValidationStatus`, `SourceReference`, `LoadingStation`, `WeightLimits`, `CgEnvelopeDefinition`, `AircraftProfile`
   - `src/domain/loading/types.ts`: `LoadingItem`, `LoadingConfiguration`, `SupportedOrFutureWeightUnit`, `SupportedOrFutureArmUnit`
@@ -94,12 +96,12 @@ Defined permanently in [.agents/rules/aerobalance-project-rules.md](.agents/rule
 
 ## 6. Current Development Position
 
-- **Current phase**: PHASE 9 – PDF reporting
-- **Current checkpoint**: PHASE 9
+- **Current phase**: PHASE 10 – Complete QA, security, and release preparation
+- **Current checkpoint**: PHASE 10
 - **Checkpoint status**: Completed
-- **Last completed checkpoint**: PHASE 9 – PDF reporting
-- **Next checkpoint**: PHASE 10 – Complete QA, security, and release preparation
-- **Current objective**: Completed library-agnostic report model mapping (`src/reports/report-model.ts`), multi-page vector PDF generation (`jspdf 4.2.1` + `jspdf-autotable 5.0.9`), and `/reports` live preview and PDF/print export; ready for final QA, browser E2E testing, accessibility/security review, and release documentation in Phase 10.
+- **Last completed checkpoint**: PHASE 10 – Complete QA, security, and release preparation
+- **Next checkpoint**: Complete (MVP Phases 0–10 finished; ready for optional Git commit or post-MVP feature work)
+- **Current objective**: Completed full-stack QA, aviation-data & security audits, accessibility/print refinements, Playwright desktop/mobile E2E verification, Vitest/lint/typecheck/production build gates, and release documentation (`README.md`).
 
 ## 7. Completed Work
 
@@ -151,54 +153,52 @@ Defined permanently in [.agents/rules/aerobalance-project-rules.md](.agents/rule
 ### PHASE 9 – PDF reporting
 - **Date**: 2026-12-18
 - **Objective**: Research compatible PDF libraries (ADR-007/ADR-010), design a pure report document mapper (`src/reports/`), generate printable & downloadable multi-page educational PDF reports with vector CG envelope visualization and mandatory disclaimers, and wire `/reports`.
+- **Verification result**: Domain isolation check, format, typecheck, lint, Vitest (70/70), Next.js production build, and HTTP `200` checks across all 9 app routes passed.
+
+### PHASE 10 – Complete QA, security, and release preparation
+- **Date**: 2026-12-18
+- **Objective**: Conduct comprehensive architecture, calculation, aviation-data safety, validation, responsiveness, accessibility, security, and dependency audits; add and run Playwright browser E2E suites across desktop and mobile viewports; create production installation/deployment documentation (`README.md`); and pass all build and verification gates.
 - **Files created**:
-  - `src/reports/{types,report-model,pdf-exporter,index}.ts`
-  - `src/reports/__tests__/reports.test.ts`
-  - `src/components/reports/{report-preview,report-workspace}.tsx`
-  - `src/components/reports/__tests__/report-workspace.test.tsx`
+  - `playwright.config.ts`
+  - `e2e/desktop.spec.ts`
+  - `e2e/mobile.spec.ts`
+  - `README.md`
 - **Files modified**:
-  - `package.json`, `package-lock.json` (added `jspdf ^4.2.1`, `jspdf-autotable ^5.0.9`)
-  - `src/app/reports/page.tsx` (renders `ReportWorkspace`)
-  - `docs/DECISIONS.md` (added ADR-010), `docs/TESTING.md`, `CONTEXT.md`
-- **Implemented features**:
-  - `buildReportDocumentModel` mapping active workbench or scenario results strictly from `calculateWeightAndBalance` & `evaluateWeightAndBalance` into structured sections respecting `/settings` weight/CG decimal precision, traceable `SourceReference` metadata, and missing-envelope `"Unavailable"` safeguards.
-  - `generateWeightBalancePdf` producing letter-size multi-page PDF documents with deep-navy masthead, prominent demo/educational notices, loading breakdown `autoTable` (`showHead: "everyPage"`), vector CG envelope plot (`moveTo`/`lineTo`/`close`/`fillStroke`, calibrated axes, MTOW line, ZFW & operating markers, or explicit unavailable notice), four-state validation summary, weight limits table, diagnostic findings, and running page `X of Y` footers on every page.
-  - `downloadReportPdf` using `application/pdf` Blob URLs with automatic `datauristring` fallback for restricted environments.
-  - `/reports` interactive `ReportWorkspace` + `ReportPreview` supporting source switching (Active Workbench vs any saved scenario), optional custom title override, `Download PDF Report`, and `Print Report View` (`window.print()`).
-- **Important decisions**:
-  - Selected `jsPDF` + functional `autoTable(doc, ...)` over `@react-pdf/renderer` (ADR-010) to avoid React 19 custom reconciler coupling, support crisp vector CG polygons cleanly, and enable binary `%PDF-1.` + multi-page verification inside Vitest Node tests.
-  - Added ASCII/WinAnsi typography normalization (`toPdfSafeText`) so Helvetica built-in PDF fonts render em-dashes, multiplication signs, and spaces predictably across PDF viewers, plus static prerender fallback date inside `ReportWorkspace` for Next 16 `cacheComponents: true` compliance.
+  - `package.json`, `package-lock.json` (added `@playwright/test` devDependency and `"test:e2e": "playwright test"`)
+  - `src/components/layout/app-shell.tsx` (added `print:hidden` to desktop sidebar and sticky top bar for clean print output)
+  - `src/app/guide/page.tsx`, `src/components/aircraft/aircraft-workspace.tsx`, `src/components/aircraft/aircraft-profile-form.tsx`, `src/components/calculator/calculation-summary-cards.tsx`, `src/components/dashboard/dashboard-overview.tsx`, `src/components/settings/settings-workspace.tsx` (resolved stale early-phase copy and aligned Settings decimal labels with report behavior)
+  - `docs/TESTING.md`, `CONTEXT.md`
+- **Audit & QA findings resolved**:
+  - Removed stale phase-placeholder phrasing in UI copy (`aircraft-workspace.tsx`, `aircraft-profile-form.tsx`, `calculation-summary-cards.tsx`, `guide/page.tsx`, `dashboard-overview.tsx`) and clarified report precision labels on `/settings`.
+  - Hid sidebar and top bar chrome cleanly on `@media print` (`print:hidden`) in `app-shell.tsx` so printing `/reports` frames only the report sheet and educational disclaimer.
+  - Verified zero `dangerouslySetInnerHTML`, `eval`, `new Function`, DOM injection, fabricated real aircraft brands (`Cessna`, `Piper`, etc.), leftover debug logs, or secrets anywhere in `src/`, and `0` vulnerabilities from `npm audit`.
 - **Verification performed**:
-  - Domain isolation check across `src/domain/` confirming zero React, Next.js, DOM, storage, or PDF library imports
-  - `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm run test` (`70` passing tests across `16` test files, including `3` report/binary PDF tests and `2` RTL `ReportWorkspace` integration tests)
-  - `npm run build` (Next.js 16.5.3 Turbopack production build across all 12 static routes, run outside sandbox)
-  - `next start -p 3100` HTTP smoke check confirming HTTP `200` on all 9 app routes (`/`, `/aircraft`, `/calculator`, `/envelope`, `/simulator`, `/scenarios`, `/reports`, `/settings`, `/guide`) (run outside sandbox)
-- **Verification result**: All static checks, unit/component tests (70/70), production build, and HTTP route checks passed after final edits. Real headless browser E2E testing (Playwright) moves into active execution in Phase 10.
+  - Domain isolation check + security/aviation-data grep scans across `src/`
+  - Dependency security audit (`npm audit --audit-level=moderate`) -> 0 vulnerabilities
+  - `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm run test` (`70` passing tests across `16` test files)
+  - `npm run build` (Next.js `16.5.3` Turbopack production build across all `12/12` static routes, run outside sandbox)
+  - Playwright E2E suite (`npm run test:e2e`, run against Chrome outside sandbox): `2 passed` (`desktop-chrome` 1280x800 full end-to-end calculation -> `page.reload()` persistence -> 2D simulator -> envelope -> scenarios duplication -> PDF download -> storage clear + Skip Link a11y; `mobile-chrome` 375x812 drawer navigation, `>= 44px` touch targets, and zero horizontal overflow across all routes, with zero `console.error`/`pageerror`).
+- **Verification result**: Every MVP acceptance criterion, test suite (Vitest 70/70 + Playwright E2E 2/2), security audit, typecheck, lint check, and production build passed cleanly after final edits.
 
 ## 8. Current Implementation State
 
 - **Implemented functionality**:
-  - App Router shell, design system, 9 route views, educational notice banner, accessible status indicators.
-  - Pure aircraft domain types, Zod schemas, fictional demonstration profile (`AeroTrainer AT-400`), and interactive `/aircraft` profile manager.
-  - Pure loading item domain & immutable operations (`src/domain/loading/`).
-  - Pure W&B calculation engine (`src/domain/calculations/`).
-  - Pure polygonal CG envelope & four-state evaluation engine (`src/domain/envelope/`) + Recharts plot (`CgEnvelopeChart`) + diagnostics (`EvaluationDiagnostics`).
-  - Interactive 2D aircraft loading simulator (`src/components/simulator/`, `/simulator`) synced live with `LoadingStateProvider`.
-  - Pure scenario management & comparison engine (`src/domain/scenarios/`) + `/scenarios` workspace & Dashboard recent scenarios integration.
-  - Decoupled local-first persistence (`src/persistence/`), cross-reload provider hydration, JSON backup export/restore, and `/settings` workspace.
-  - Pure report model builder & multi-page vector PDF exporter (`src/reports/`) + `/reports` preview & download workspace.
-  - All 9 application screens live: `/`, `/aircraft`, `/calculator`, `/envelope`, `/simulator`, `/scenarios`, `/reports`, `/settings`, `/guide`.
-- **Incomplete functionality**: Full Playwright E2E suite, comprehensive accessibility/security/dependency QA audit, and installation/deployment `README.md` (Phase 10).
-- **Existing UI screens**: All 9 planned screens (`/`, `/aircraft`, `/calculator`, `/envelope`, `/simulator`, `/scenarios`, `/reports`, `/settings`, `/guide`) live and prerendered cleanly.
-- **Existing API functionality**: None required (client-first educational architecture per ADR-005).
-- **Existing calculations**: Calculation, polygonal CG envelope evaluation, and scenario comparison engines live in `src/domain/calculations/`, `src/domain/envelope/`, and `src/domain/scenarios/`.
-- **Existing data models**: Aircraft, loading, calculation, envelope evaluation, and scenario models under `src/domain/`; persistence contracts under `src/persistence/`; report document contracts under `src/reports/`.
-- **Existing tests**: 70 passing Vitest tests across 16 files (pure domain tests, persistence tests, report/binary PDF tests, simulator geometry tests, and RTL integration tests).
+  - Complete AeroBalance MVP across all 9 live routes: `/`, `/aircraft`, `/calculator`, `/simulator`, `/envelope`, `/scenarios`, `/reports`, `/settings`, and `/guide`.
+  - Pure domain modules under `src/domain/{aircraft,loading,calculations,envelope,scenarios}/` with zero UI/storage/PDF coupling.
+  - Decoupled local-first repository (`src/persistence/`) with Zod recovery & JSON backup export/restore.
+  - Decoupled library-agnostic report model & multi-page vector PDF generator (`src/reports/`).
+  - Full static, unit, integration, and real Chromium desktop + mobile Playwright E2E coverage.
+- **Incomplete functionality**: None within MVP scope (Phases 0–10 complete). Post-MVP enhancements (metric unit toggle, optional cloud sync, optional 3D view) remain cleanly deferred.
+- **Existing UI screens**: `/`, `/aircraft`, `/calculator`, `/envelope`, `/simulator`, `/scenarios`, `/reports`, `/settings`, `/guide` (all live).
+- **Existing API functionality**: Client-first architecture (ADR-005); zero backend credentials required for local educational use.
+- **Existing calculations**: Pure domain engines under `src/domain/`.
+- **Existing data models**: Pure domain schemas under `src/domain/`, persistence envelopes under `src/persistence/`, report document models under `src/reports/`.
+- **Existing tests**: 70 passing Vitest unit/RTL integration tests across 16 files + 2 passing desktop/mobile Chrome Playwright E2E workflow suites in `e2e/`.
 
 ## 9. Technical Decisions
 
 - **ADR-001 to ADR-010**: Documented in [docs/DECISIONS.md](docs/DECISIONS.md).
-- **Phase 2–9 Implementation Choices**:
+- **Phase 2–10 Implementation Choices**:
   - `DecimalInput` safe numeric entry and `SourceReference` enforcement for documented user limits.
   - Neumaier compensated summation, `-0` normalization, grouped `stationTotals`, and presentation-only `formatters.ts`.
   - Per-profile `LoadingStateProvider` with non-destructive empty-baseline simulation overrides, live envelope evaluation, and atomic `loadConfigurationForProfile` snapshot restore.
@@ -207,12 +207,13 @@ Defined permanently in [.agents/rules/aerobalance-project-rules.md](.agents/rule
   - Pure scenario cloning and strict same-profile/same-unit comparison diffing in `src/domain/scenarios/`, avoiding cross-datum arithmetic while allowing side-by-side status awareness.
   - Partitioned async `localStorage` persistence (`AeroBalanceRepository`) with schema-version envelopes, per-record Zod quarantine, race-guarded `hasUserMutatedRef` writes, and downloadable/pasted JSON backup validation.
   - Decoupled `ReportDocumentModel` + `jsPDF 4.2.1` + functional `jspdf-autotable 5.0.9` with native vector CG polygon plotting, WinAnsi text normalization, and prerender-safe timestamp handling (ADR-010).
+  - Playwright E2E suites split cleanly in `e2e/{desktop,mobile}.spec.ts` using separate `testMatch` projects against real Chromium (`1280x800` & `375x812`) cleanly isolated from Vitest (`src/**/*.test.*`).
 
 ## 10. Known Issues and Risks
 
-- **Sandbox Loopback Socket Restriction**: `npm run build` (Turbopack child processes) and local `next start` / `next dev` probes require `BypassSandbox: true`; `format:check`, `typecheck`, `lint`, `test`, and `npm install --cache /tmp/npm-cache` work inside the sandbox.
-- **Phases 7–9 Uncommitted Changes**: Working tree holds uncommitted Phases 7–9 changes on top of commit `cdbab78`.
-- **Headless Browser Verification Pending (Phase 10 target)**: `@playwright/test` has not been installed or run against real desktop (`1280x800+`) and mobile (`375x812`) browser viewports yet; Phase 10 must install/run Playwright E2E workflows covering real reloads, responsive navigation, simulator drag/select, scenario comparison, and PDF downloads, plus review dependency audit (`npm audit`), accessibility, and `README.md` setup/deployment instructions.
+- **Sandbox Loopback Socket Restriction**: Running `npm run build` (Turbopack child processes), `npx next start` `curl` port probes, and `npm run test:e2e` (`http://localhost:3105`) requires running outside strict sandbox network restrictions; `npm audit`, `format:check`, `typecheck`, `lint`, and all 70 Vitest tests run inside the sandbox.
+- **Playwright Browser Binary in Fresh Environments**: Local execution in Playwright uses installed system Chrome (`channel: "chrome"`) or Playwright Chromium (`npx playwright install chromium` in fresh CI containers where `CI` is set).
+- **Uncommitted Phases 7–10 Changes**: Working tree holds uncommitted Phases 7–10 changes on top of commit `cdbab78` (ready to commit cleanly whenever requested).
 
 ## 11. User Decisions and Requirements
 
@@ -225,31 +226,22 @@ Defined permanently in [.agents/rules/aerobalance-project-rules.md](.agents/rule
 ## 12. Open Questions
 
 ### Blocking Questions
-- None. Phase 10 (`Complete QA, security, and release preparation`) is ready to start immediately upon `Continue from CONTEXT.md`.
+- None. All MVP checkpoints (`PHASE 0` through `PHASE 10`) are complete and verified.
 
 ### Non-Blocking Questions
-- Confirm post-MVP if optional cloud persistence / database sync or metric (`kg`/`mm`) UI toggle will be wanted beyond the MVP scope.
+- Confirm whether you would like to commit Phases 7–10 to Git or begin a post-MVP enhancement phase (e.g., metric units toggle, cloud sync/auth, or advanced 3D cabin visualization).
 
 ### Optional Future Suggestions
-- Install Playwright Chromium cleanly (if local browser binaries aren't cached yet, ask/use approved network permission if needed) during Phase 10 to verify live desktop & mobile E2E workflows.
+- Post-MVP enhancements: Metric (`kg` / `mm`) interactive toggle, user-selectable unit precision across all tables, optional backend/database sync, and 3D cabin visualization (React Three Fiber) if educational value warrants it.
 
 ## 13. Next Action
 
-- **Next checkpoint ID**: PHASE 10 – Complete QA, security, and release preparation
-- **Objective**: Conduct thorough end-to-end verification and release readiness across architecture, calculations, aviation data safety, forms/validation, responsiveness, accessibility, security (`npm audit`), performance, Playwright E2E browser workflows, unit/integration suites, lint/typecheck/production build, and create production installation/configuration/deployment documentation (`README.md`).
-- **Starting files or modules**:
-  - `e2e/` & `playwright.config.ts` (`@playwright/test` setup and `test:e2e` script)
-  - Full codebase review across `src/domain/`, `src/persistence/`, `src/reports/`, `src/components/`, and `src/app/`
-  - `README.md`, `docs/TESTING.md`, `docs/PROJECT_PLAN.md`, `docs/ARCHITECTURE.md` (final documentation sync)
-- **Prerequisites**:
-  - Read `aerobalance-checkpoint-workflow`, `aerobalance-aviation-domain`, and `aerobalance-calculation-engine` skills and `.agents/rules/aerobalance-project-rules.md`.
-  - Verify critical bug fixes without regressions across existing 70 Vitest tests.
-- **Acceptance criteria**:
-  - All important calculations, envelope validation, scenario comparisons, persistence, and PDF report outputs remain verified with zero unresolved critical or high-severity issues.
-  - Critical workflows pass end-to-end Playwright browser tests on desktop (`1280x800`) and mobile (`375x812`) viewports with accessibility/keyboard navigation verified.
-  - Security/dependency audit (`npm audit`), ESLint, Prettier, `next typegen && tsc --noEmit`, Vitest, and `npm run build` pass.
-  - Educational limitations remain visible across UI and reports; `README.md` documents install, configure, run, test, and deployment procedures cleanly.
-- **Known dependencies**: `@playwright/test` (to be added in Phase 10).
+- **Next checkpoint ID**: PROJECT MVP COMPLETE (Post-MVP enhancements or Git release preparation upon request)
+- **Objective**: MVP Phases 0–10 are complete. Ready to commit changes, deploy to hosting, or start any user-directed post-MVP enhancement checkpoint.
+- **Starting files or modules**: [README.md](README.md), [CONTEXT.md](CONTEXT.md), [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
+- **Prerequisites**: Review Phase 10 handoff report and confirm desired next direction (commit / deploy / post-MVP feature).
+- **Acceptance criteria**: All MVP success criteria satisfied across domain math, envelope evaluation, 2D simulator, scenarios, persistence, PDF reports, E2E verification, security audit, and documentation.
+- **Known dependencies**: None.
 
 ## 14. Change History
 
@@ -263,3 +255,4 @@ Defined permanently in [.agents/rules/aerobalance-project-rules.md](.agents/rule
 - **2026-12-18 (PHASE 7)**: Implemented pure immutable scenario management & comparison engine (`src/domain/scenarios/`), `ScenarioProvider`, `/scenarios` comparison workspace, Dashboard recent scenarios card, and 8 new tests (57 total passing).
 - **2026-12-18 (PHASE 8)**: Implemented decoupled `LocalStorageAeroBalanceRepository` (`src/persistence/`), Zod recovery & quarantine validators, SSR-safe async hydration across all providers, JSON backup export/restore, `/settings` workspace, and 8 new tests (65 total passing).
 - **2026-12-18 (PHASE 9)**: Implemented `ReportDocumentModel` (`src/reports/`), multi-page vector `jsPDF` + `jspdf-autotable` exporter (ADR-010), interactive `/reports` preview & download workspace, and 5 new tests (70 total passing).
+- **2026-12-18 (PHASE 10)**: Completed architecture, aviation-safety, accessibility, security (`npm audit`: 0 vulnerabilities), and copy QA fixes; configured and passed desktop (`1280x800`) and mobile (`375x812`) Playwright E2E workflows (`npm run test:e2e`); and authored production [README.md](README.md).

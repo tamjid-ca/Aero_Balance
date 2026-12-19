@@ -218,7 +218,7 @@ export function DashboardOverview() {
       <PageHeader
         title="Operations & Balance Dashboard"
         description="Interactive workspace for exploring how passengers, baggage, cargo, and fuel shift aircraft weight, moment, and center of gravity."
-        status={{ label: "Phase 5 Envelope Live", variant: "info" }}
+        status={{ label: "Educational Simulator Live", variant: "info" }}
         actions={
           <>
             <Button asChild variant="outline" className="min-h-11 sm:min-h-9">

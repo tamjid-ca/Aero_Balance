@@ -89,9 +89,9 @@ export default function GuidePage() {
               report a false pass.
             </p>
             <p>
-              Demonstration aircraft data bundled in later phases are strictly fictional
-              teaching profiles. Real aircraft limits must come from the current POH/AFM
-              and official aircraft Weight &amp; Balance record.
+              Demonstration aircraft data bundled with AeroBalance are strictly
+              fictional teaching profiles. Real aircraft limits must come from the
+              current POH/AFM and official aircraft Weight &amp; Balance record.
             </p>
           </CardContent>
         </Card>

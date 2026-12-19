@@ -79,8 +79,8 @@ export function AircraftWorkspace() {
               </Button>
             </div>
             <CardDescription>
-              Profiles stay in session state for Phase 2; local persistence arrives in
-              Phase 8.
+              Profiles persist automatically in local browser storage; export or manage
+              backups in Settings.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-2.5 pt-4">

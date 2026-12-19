@@ -710,7 +710,7 @@ export function AircraftProfileForm({
           </CardTitle>
           <CardDescription>
             Choose whether Empty Arm or Empty Moment is your authoritative baseline
-            input; Phase 3 derives the paired value automatically.
+            input; the calculation engine derives the paired value automatically.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5 pt-5">

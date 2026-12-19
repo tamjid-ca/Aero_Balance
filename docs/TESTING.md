@@ -1,8 +1,8 @@
 # AeroBalance – Testing & Verification Strategy
 
-## 1. Current Status (Phase 9)
+## 1. Current Status (Phase 10)
 
-Static analysis, formatting, pure domain unit tests (aircraft, loading, calculations, envelope, scenarios), decoupled persistence unit tests (`src/persistence/`), PDF report model & binary output tests (`src/reports/`), simulator projection tests, and React Testing Library (`jsdom`) integration tests (`/calculator`, `/envelope`, `/simulator`, `/scenarios`, `/settings`, `/reports`) are configured and active (**TypeScript `tsc --noEmit`**, **Next.js `next typegen`**, **ESLint**, **Prettier**, **Vitest**, and **`@testing-library/react`**). **Playwright** (`@playwright/test`) E2E verification is scheduled next in Phase 10.
+Static analysis, formatting, pure domain unit tests (`aircraft`, `loading`, `calculations`, `envelope`, `scenarios`), decoupled persistence unit tests (`src/persistence/`), PDF report model & binary tests (`src/reports/`), simulator projection tests, React Testing Library (`jsdom`) integration tests (`/calculator`, `/envelope`, `/simulator`, `/scenarios`, `/settings`, `/reports`), and Playwright desktop/mobile browser E2E suites (`e2e/`) are all active and verified (**TypeScript `tsc --noEmit`**, **Next.js `next typegen`**, **ESLint**, **Prettier**, **Vitest**, **`@testing-library/react`**, and **`@playwright/test`**).
 
 ## 2. Testing Pyramid & Tools
 
@@ -22,7 +22,7 @@ Static analysis, formatting, pure domain unit tests (aircraft, loading, calculat
 - `npm run format:check` — Verify Prettier formatting.
 - `npm run typecheck` — Run `next typegen && tsc --noEmit` in strict mode.
 - `npm run test` — Run Vitest unit tests (`vitest.config.mts`).
-- `npm run test:e2e` — Run Playwright browser test suite (to be wired when E2E tests are added).
+- `npm run test:e2e` — Run Playwright desktop & mobile browser E2E test suites (`e2e/*.spec.ts`).
 - `npm run build` — Create and verify Next.js production build.
 
 ## 4. Mandatory Calculation & Envelope Test Matrix (Phase 3 & Phase 5)

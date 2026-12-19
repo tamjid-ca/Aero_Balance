@@ -111,7 +111,7 @@ export function CalculationSummaryCards({
           ) : (
             <Info aria-hidden="true" className="size-3.5 text-sky-700" />
           )}
-          Aircraft limits &amp; CG polygon checks activate in Phase 5
+          Evaluated live alongside configured weight limits and CG envelope
         </span>
       </div>
 
