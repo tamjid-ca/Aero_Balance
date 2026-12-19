@@ -11,6 +11,7 @@ import { ScenarioWorkspace } from "@/components/scenarios/scenario-workspace";
 
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
 });
 
 function renderScenarios(includeCalculator = false) {

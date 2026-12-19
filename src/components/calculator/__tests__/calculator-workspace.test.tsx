@@ -19,6 +19,7 @@ function renderCalculator() {
 
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
 });
 
 describe("CalculatorWorkspace integration", () => {

@@ -11,6 +11,7 @@ import {
 } from "@/components/providers/aircraft-profile-provider";
 import { LoadingStateProvider } from "@/components/providers/loading-state-provider";
 import { ScenarioProvider } from "@/components/providers/scenario-provider";
+import { SettingsProvider } from "@/components/providers/settings-provider";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import {
@@ -206,7 +207,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <AircraftProfileProvider>
       <LoadingStateProvider>
         <ScenarioProvider>
-          <AppShellInner>{children}</AppShellInner>
+          <SettingsProvider>
+            <AppShellInner>{children}</AppShellInner>
+          </SettingsProvider>
         </ScenarioProvider>
       </LoadingStateProvider>
     </AircraftProfileProvider>

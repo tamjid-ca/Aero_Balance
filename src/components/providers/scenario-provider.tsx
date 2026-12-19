@@ -18,6 +18,11 @@ import {
   type ScenarioEvaluationSnapshot,
   type UpdateScenarioPatch,
 } from "@/domain/scenarios";
+import {
+  getBrowserAeroBalanceRepository,
+  type AeroBalanceRepository,
+  type PersistedScenariosState,
+} from "@/persistence";
 import { useAircraftProfiles } from "./aircraft-profile-provider";
 import { useLoadingState } from "./loading-state-provider";
 
@@ -51,6 +56,12 @@ interface ScenarioContextValue {
   deleteScenarioById: (scenarioId: string) => void;
   loadScenarioIntoWorkbench: (scenarioId: string) => boolean;
   resetDemoScenarioPresets: () => void;
+  activeIdByProfile: Record<string, string>;
+  baselineIdByProfile: Record<string, string>;
+  comparedIdsByProfile: Record<string, string[]>;
+  persistenceNotices: string[];
+  replacePersistedScenarios: (state: PersistedScenariosState) => void;
+  resetScenariosAfterStorageClear: () => void;
 }
 
 const ScenarioContext = React.createContext<ScenarioContextValue | null>(null);
@@ -61,7 +72,13 @@ function makeScenarioId(prefix: string): string {
     .slice(2, 6)}`;
 }
 
-export function ScenarioProvider({ children }: { children: React.ReactNode }) {
+export function ScenarioProvider({
+  children,
+  repository,
+}: {
+  children: React.ReactNode;
+  repository?: AeroBalanceRepository;
+}) {
   const { profiles, selectedProfile, selectedProfileId, selectProfile } =
     useAircraftProfiles();
   const {
@@ -70,6 +87,10 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
     selectedEnvelopeId,
     loadConfigurationForProfile,
   } = useLoadingState();
+  const resolvedRepo = React.useMemo(
+    () => repository ?? getBrowserAeroBalanceRepository(),
+    [repository]
+  );
 
   const [scenarios, setScenarios] = React.useState<LoadingScenario[]>(() => {
     const demo = profiles.find((p) => p.id === "demo-aerotrainer-at400");
@@ -85,6 +106,45 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
   const [comparedIdsByProfile, setComparedIdsByProfile] = React.useState<
     Record<string, string[]>
   >({});
+  const [persistenceNotices, setPersistenceNotices] = React.useState<string[]>([]);
+  const hasUserMutatedRef = React.useRef(false);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    void resolvedRepo.loadScenarios().then((res) => {
+      if (cancelled) return;
+      if (res.status === "loaded" && !hasUserMutatedRef.current) {
+        setScenarios(res.value.scenarios);
+        setActiveIdByProfile(res.value.activeIdByProfile);
+        setBaselineIdByProfile(res.value.baselineIdByProfile);
+        setComparedIdsByProfile(res.value.comparedIdsByProfile);
+        setPersistenceNotices(res.warnings);
+      } else if (res.status === "corrupted") {
+        setPersistenceNotices([res.error]);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [resolvedRepo]);
+
+  React.useEffect(() => {
+    if (!hasUserMutatedRef.current) {
+      return;
+    }
+    void resolvedRepo.saveScenarios({
+      scenarios,
+      activeIdByProfile,
+      baselineIdByProfile,
+      comparedIdsByProfile,
+    });
+  }, [
+    scenarios,
+    activeIdByProfile,
+    baselineIdByProfile,
+    comparedIdsByProfile,
+    resolvedRepo,
+  ]);
 
   const scenariosForSelectedProfile = React.useMemo(
     () =>
@@ -164,6 +224,7 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
   const setBaselineScenarioId = React.useCallback(
     (scenarioId: string) => {
       if (!selectedProfileId) return;
+      hasUserMutatedRef.current = true;
       setBaselineIdByProfile((prev) => ({
         ...prev,
         [selectedProfileId]: scenarioId,
@@ -187,6 +248,7 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
   const toggleComparedScenario = React.useCallback(
     (scenarioId: string, included?: boolean) => {
       if (!selectedProfileId) return;
+      hasUserMutatedRef.current = true;
       setComparedIdsByProfile((prev) => {
         const baseList =
           prev[selectedProfileId] ??
@@ -210,6 +272,8 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
 
   const registerAndFocusScenario = React.useCallback(
     (created: LoadingScenario) => {
+      hasUserMutatedRef.current = true;
+      setPersistenceNotices([]);
       setScenarios((prev) => [...prev, created]);
       setActiveIdByProfile((prev) => ({
         ...prev,
@@ -300,6 +364,8 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
 
   const patchScenario = React.useCallback(
     (scenarioId: string, patch: UpdateScenarioPatch) => {
+      hasUserMutatedRef.current = true;
+      setPersistenceNotices([]);
       setScenarios((prev) =>
         prev.map((s) => (s.id === scenarioId ? updateScenario(s, patch) : s))
       );
@@ -309,6 +375,8 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
 
   const addItemToScenario = React.useCallback(
     (scenarioId: string, itemInput: Omit<LoadingItem, "id">) => {
+      hasUserMutatedRef.current = true;
+      setPersistenceNotices([]);
       const uniqueItem: LoadingItem = {
         ...itemInput,
         id: makeScenarioId("sitem"),
@@ -322,6 +390,8 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
 
   const updateItemInScenario = React.useCallback(
     (scenarioId: string, itemId: string, patch: Partial<Omit<LoadingItem, "id">>) => {
+      hasUserMutatedRef.current = true;
+      setPersistenceNotices([]);
       setScenarios((prev) =>
         prev.map((s) =>
           s.id === scenarioId ? updateScenarioItem(s, itemId, patch) : s
@@ -333,6 +403,8 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
 
   const removeItemFromScenario = React.useCallback(
     (scenarioId: string, itemId: string) => {
+      hasUserMutatedRef.current = true;
+      setPersistenceNotices([]);
       setScenarios((prev) =>
         prev.map((s) => (s.id === scenarioId ? removeScenarioItem(s, itemId) : s))
       );
@@ -342,6 +414,8 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
 
   const toggleItemInScenario = React.useCallback(
     (scenarioId: string, itemId: string, enabled?: boolean) => {
+      hasUserMutatedRef.current = true;
+      setPersistenceNotices([]);
       setScenarios((prev) =>
         prev.map((s) =>
           s.id === scenarioId ? toggleScenarioItem(s, itemId, enabled) : s
@@ -352,6 +426,8 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
   );
 
   const deleteScenarioById = React.useCallback((scenarioId: string) => {
+    hasUserMutatedRef.current = true;
+    setPersistenceNotices([]);
     setScenarios((prev) => prev.filter((s) => s.id !== scenarioId));
   }, []);
 
@@ -381,6 +457,8 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
     if (!demo) {
       return;
     }
+    hasUserMutatedRef.current = true;
+    setPersistenceNotices([]);
     const presets = createDemoScenarioPresets(demo);
     setScenarios((prev) => [
       ...prev.filter((s) => s.aircraftProfileId !== demo.id),
@@ -398,6 +476,28 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
       ...prev,
       [demo.id]: presets.map((p) => p.id),
     }));
+  }, [profiles]);
+
+  const replacePersistedScenarios = React.useCallback(
+    (state: PersistedScenariosState) => {
+      hasUserMutatedRef.current = true;
+      setPersistenceNotices([]);
+      setScenarios(state.scenarios);
+      setActiveIdByProfile(state.activeIdByProfile);
+      setBaselineIdByProfile(state.baselineIdByProfile);
+      setComparedIdsByProfile(state.comparedIdsByProfile);
+    },
+    []
+  );
+
+  const resetScenariosAfterStorageClear = React.useCallback(() => {
+    hasUserMutatedRef.current = false;
+    setPersistenceNotices([]);
+    const demo = profiles.find((p) => p.id === "demo-aerotrainer-at400");
+    setScenarios(demo ? createDemoScenarioPresets(demo) : []);
+    setActiveIdByProfile({});
+    setBaselineIdByProfile({});
+    setComparedIdsByProfile({});
   }, [profiles]);
 
   const value = React.useMemo<ScenarioContextValue>(
@@ -424,6 +524,12 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
       deleteScenarioById,
       loadScenarioIntoWorkbench,
       resetDemoScenarioPresets,
+      activeIdByProfile,
+      baselineIdByProfile,
+      comparedIdsByProfile,
+      persistenceNotices,
+      replacePersistedScenarios,
+      resetScenariosAfterStorageClear,
     }),
     [
       scenarios,
@@ -448,6 +554,12 @@ export function ScenarioProvider({ children }: { children: React.ReactNode }) {
       deleteScenarioById,
       loadScenarioIntoWorkbench,
       resetDemoScenarioPresets,
+      activeIdByProfile,
+      baselineIdByProfile,
+      comparedIdsByProfile,
+      persistenceNotices,
+      replacePersistedScenarios,
+      resetScenariosAfterStorageClear,
     ]
   );
 

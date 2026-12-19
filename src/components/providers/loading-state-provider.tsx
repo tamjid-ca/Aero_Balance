@@ -18,6 +18,11 @@ import {
   updateLoadingItem,
   type LoadingItem,
 } from "@/domain/loading";
+import {
+  getBrowserAeroBalanceRepository,
+  type AeroBalanceRepository,
+  type PersistedWorkbenchState,
+} from "@/persistence";
 import { useAircraftProfiles } from "./aircraft-profile-provider";
 
 export interface EmptyBaselineOverride {
@@ -41,6 +46,9 @@ interface LoadingStateContextValue {
   evaluationResult: LoadingEvaluationResult | null;
   isBaselineModified: boolean;
   canLoadDemoSample: boolean;
+  sessionsByProfile: Record<string, ProfileLoadingSession>;
+  selectedEnvelopeByProfile: Record<string, string>;
+  persistenceNotices: string[];
   addItem: (item: Omit<LoadingItem, "id">) => void;
   updateItem: (itemId: string, patch: Partial<Omit<LoadingItem, "id">>) => void;
   removeItem: (itemId: string) => void;
@@ -59,6 +67,8 @@ interface LoadingStateContextValue {
       selectedEnvelopeId?: string;
     }
   ) => void;
+  replacePersistedWorkbench: (state: PersistedWorkbenchState) => void;
+  resetWorkbenchAfterStorageClear: () => void;
 }
 
 const LoadingStateContext = React.createContext<LoadingStateContextValue | null>(null);
@@ -85,14 +95,53 @@ function createFictionalDemoExampleItems(profile: AircraftProfile): LoadingItem[
   }));
 }
 
-export function LoadingStateProvider({ children }: { children: React.ReactNode }) {
+export function LoadingStateProvider({
+  children,
+  repository,
+}: {
+  children: React.ReactNode;
+  repository?: AeroBalanceRepository;
+}) {
   const { selectedProfile } = useAircraftProfiles();
+  const resolvedRepo = React.useMemo(
+    () => repository ?? getBrowserAeroBalanceRepository(),
+    [repository]
+  );
   const [sessions, setSessions] = React.useState<Record<string, ProfileLoadingSession>>(
     {}
   );
   const [selectedEnvelopeByProfile, setSelectedEnvelopeByProfile] = React.useState<
     Record<string, string>
   >({});
+  const [persistenceNotices, setPersistenceNotices] = React.useState<string[]>([]);
+  const hasUserMutatedRef = React.useRef(false);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    void resolvedRepo.loadWorkbench().then((res) => {
+      if (cancelled) return;
+      if (res.status === "loaded" && !hasUserMutatedRef.current) {
+        setSessions(res.value.sessionsByProfile);
+        setSelectedEnvelopeByProfile(res.value.selectedEnvelopeByProfile);
+        setPersistenceNotices(res.warnings);
+      } else if (res.status === "corrupted") {
+        setPersistenceNotices([res.error]);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [resolvedRepo]);
+
+  React.useEffect(() => {
+    if (!hasUserMutatedRef.current) {
+      return;
+    }
+    void resolvedRepo.saveWorkbench({
+      sessionsByProfile: sessions,
+      selectedEnvelopeByProfile,
+    });
+  }, [sessions, selectedEnvelopeByProfile, resolvedRepo]);
 
   const profileId = selectedProfile?.id ?? "";
 
@@ -115,6 +164,8 @@ export function LoadingStateProvider({ children }: { children: React.ReactNode }
       if (!selectedProfile) {
         return;
       }
+      hasUserMutatedRef.current = true;
+      setPersistenceNotices([]);
       setSessions((prev) => {
         const current = prev[selectedProfile.id] ?? {
           items: createZeroedItemsForProfile(selectedProfile),
@@ -203,6 +254,8 @@ export function LoadingStateProvider({ children }: { children: React.ReactNode }
     if (!selectedProfile) {
       return;
     }
+    hasUserMutatedRef.current = true;
+    setPersistenceNotices([]);
     setSessions((prev) => ({
       ...prev,
       [selectedProfile.id]: {
@@ -216,6 +269,8 @@ export function LoadingStateProvider({ children }: { children: React.ReactNode }
     if (!selectedProfile || selectedProfile.dataClassification !== "demonstration") {
       return;
     }
+    hasUserMutatedRef.current = true;
+    setPersistenceNotices([]);
     setSessions((prev) => ({
       ...prev,
       [selectedProfile.id]: {
@@ -234,6 +289,8 @@ export function LoadingStateProvider({ children }: { children: React.ReactNode }
         selectedEnvelopeId?: string;
       }
     ) => {
+      hasUserMutatedRef.current = true;
+      setPersistenceNotices([]);
       setSessions((prev) => ({
         ...prev,
         [targetProfileId]: {
@@ -253,6 +310,23 @@ export function LoadingStateProvider({ children }: { children: React.ReactNode }
     },
     []
   );
+
+  const replacePersistedWorkbench = React.useCallback(
+    (state: PersistedWorkbenchState) => {
+      hasUserMutatedRef.current = true;
+      setPersistenceNotices([]);
+      setSessions(state.sessionsByProfile);
+      setSelectedEnvelopeByProfile(state.selectedEnvelopeByProfile);
+    },
+    []
+  );
+
+  const resetWorkbenchAfterStorageClear = React.useCallback(() => {
+    hasUserMutatedRef.current = false;
+    setPersistenceNotices([]);
+    setSessions({});
+    setSelectedEnvelopeByProfile({});
+  }, []);
 
   const effectiveProfile = React.useMemo<AircraftProfile | undefined>(() => {
     if (!selectedProfile) {
@@ -293,6 +367,7 @@ export function LoadingStateProvider({ children }: { children: React.ReactNode }
       if (!selectedProfile) {
         return;
       }
+      hasUserMutatedRef.current = true;
       setSelectedEnvelopeByProfile((prev) => ({
         ...prev,
         [selectedProfile.id]: envelopeId,
@@ -324,6 +399,9 @@ export function LoadingStateProvider({ children }: { children: React.ReactNode }
       evaluationResult,
       isBaselineModified: activeSession.baselineOverride !== null,
       canLoadDemoSample,
+      sessionsByProfile: sessions,
+      selectedEnvelopeByProfile,
+      persistenceNotices,
       addItem,
       updateItem,
       removeItem,
@@ -335,6 +413,8 @@ export function LoadingStateProvider({ children }: { children: React.ReactNode }
       resetAllToProfileDefaults,
       loadFictionalDemoExample,
       loadConfigurationForProfile,
+      replacePersistedWorkbench,
+      resetWorkbenchAfterStorageClear,
     }),
     [
       activeSession.items,
@@ -344,6 +424,9 @@ export function LoadingStateProvider({ children }: { children: React.ReactNode }
       selectedEnvelopeId,
       evaluationResult,
       canLoadDemoSample,
+      sessions,
+      selectedEnvelopeByProfile,
+      persistenceNotices,
       addItem,
       updateItem,
       removeItem,
@@ -355,6 +438,8 @@ export function LoadingStateProvider({ children }: { children: React.ReactNode }
       resetAllToProfileDefaults,
       loadFictionalDemoExample,
       loadConfigurationForProfile,
+      replacePersistedWorkbench,
+      resetWorkbenchAfterStorageClear,
     ]
   );
 

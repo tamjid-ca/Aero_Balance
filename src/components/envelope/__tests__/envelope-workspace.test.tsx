@@ -43,6 +43,7 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  window.localStorage.clear();
 });
 
 describe("EnvelopeWorkspace integration", () => {
