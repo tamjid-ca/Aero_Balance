@@ -67,3 +67,15 @@ This log captures key architectural decisions (ADRs) made across checkpoints.
 - **Decision**: Create `.agents/rules/aerobalance-project-rules.md` and three focused `.agents/skills/` (`aerobalance-checkpoint-workflow`, `aerobalance-aviation-domain`, `aerobalance-calculation-engine`). Defer installing optional MCP servers unless a concrete workflow bottleneck emerges; use `@playwright/test` locally for browser E2E testing.
 - **Alternatives Considered**: Installing external MCP servers (GitHub, Docs, DB) upfront.
 - **Consequences**: Keeps the toolchain simple, reproducible, credential-free, and fully functional inside the repository.
+
+## ADR-009: Next.js 16.5.3 Baseline, Offline Typography, and Typegen Check
+
+- **Status**: Accepted (Phase 1)
+- **Context**: Next.js `16.5.3` uses `@tailwindcss/turbopack` (`4.3.3`), `cacheComponents: true`, and generated route helpers (`LayoutProps<'/'>`) via `next typegen`. Meanwhile, `next/font/google` requires outbound access to `fonts.googleapis.com` at build time, which fails in offline or restricted environments, and Turbopack child-process evaluation requires loopback TCP connections (`127.0.0.1`).
+- **Decision**:
+  1. Use deterministic local CSS font stacks (`--font-aero-sans`, `--font-aero-mono`) in `src/app/globals.css` rather than `next/font/google`.
+  2. Configure `"typecheck": "next typegen && tsc --noEmit"` in `package.json` per Next.js 16 documentation.
+  3. Keep `vitest.config.mts` in ESM `.mts` syntax with `import.meta.dirname` to avoid Vite CommonJS deprecation warnings.
+- **Alternatives Considered**: Keeping `next/font/google` or disabling Turbopack defaults.
+- **Consequences**: Offline/deterministic builds succeed without external font network requests, `tsc --noEmit` validates Next 16 route types cleanly, and Turbopack production builds remain standard (requiring loopback socket permission outside restricted sandboxes).
+

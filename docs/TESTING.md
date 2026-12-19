@@ -1,8 +1,8 @@
 # AeroBalance – Testing & Verification Strategy
 
-## 1. Current Status (Phase 0)
+## 1. Current Status (Phase 4)
 
-No application code or test runner is installed yet (Phase 0 is documentation and foundation only). Test dependencies (**Vitest**, **React Testing Library**, **Playwright**) and npm scripts will be installed and verified starting in Phase 1 and Phase 3.
+Static analysis, formatting, unit tests, and React Testing Library (`jsdom`) component integration tests are configured and active (**TypeScript `tsc --noEmit`**, **Next.js `next typegen`**, **ESLint**, **Prettier**, **Vitest**, and **`@testing-library/react`**). **Playwright** (`@playwright/test`) will be added for end-to-end browser verification in upcoming interactive UI/E2E phases.
 
 ## 2. Testing Pyramid & Tools
 
@@ -14,13 +14,14 @@ No application code or test runner is installed yet (Phase 0 is documentation an
 | **End-to-End (E2E)** | Playwright (`@playwright/test`) | Interactive calculator, envelope chart state, 2D simulator sync, scenarios, persistence, PDF export, mobile/desktop viewports | Phase 6–10 |
 | **Production Build** | `npm run build` | Next.js App Router bundle integrity and SSR/client boundary verification | Phase 1+ |
 
-## 3. Planned Standard Commands (To Be Wired in Phase 1+)
+## 3. Standard Commands (Active in Phase 1+)
 
 - `npm run dev` — Start local Next.js development server.
-- `npm run lint` — Run ESLint checks.
+- `npm run lint` — Run ESLint checks (`eslint-config-next` + `eslint-config-prettier`).
+- `npm run format` — Format code with Prettier.
 - `npm run format:check` — Verify Prettier formatting.
-- `npm run typecheck` — Run `tsc --noEmit` in strict mode.
-- `npm run test` — Run Vitest unit and component tests.
+- `npm run typecheck` — Run `next typegen && tsc --noEmit` in strict mode.
+- `npm run test` — Run Vitest unit tests (`vitest.config.mts`).
 - `npm run test:e2e` — Run Playwright browser test suite (to be wired when E2E tests are added).
 - `npm run build` — Create and verify Next.js production build.
 

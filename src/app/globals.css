@@ -1,0 +1,157 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-aero-sans);
+  --font-mono: var(--font-aero-mono);
+  --font-heading: var(--font-aero-sans);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+:root {
+  --font-aero-sans:
+    "Inter", "SF Pro Text", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, sans-serif;
+  --font-aero-mono:
+    "JetBrains Mono", "SF Mono", "SFMono-Regular", ui-monospace, Menlo, Monaco,
+    Consolas, monospace;
+
+  /* Light neutral aviation operations canvas */
+  --background: #f5f7fb;
+  --foreground: #0c1b33;
+
+  --card: #ffffff;
+  --card-foreground: #0c1b33;
+
+  --popover: #ffffff;
+  --popover-foreground: #0c1b33;
+
+  /* Deep aviation navy primary */
+  --primary: #0f294a;
+  --primary-foreground: #f8fafc;
+
+  /* Cool slate neutral secondary */
+  --secondary: #e9eff7;
+  --secondary-foreground: #122642;
+
+  --muted: #eef3f9;
+  --muted-foreground: #4c5f7a;
+
+  /* Crisp cyan-blue aviation accent */
+  --accent: #e0f2fe;
+  --accent-foreground: #035388;
+
+  --destructive: #be123c;
+  --border: #d7e1ee;
+  --input: #cad6e6;
+  --ring: #0284c7;
+
+  /* Chart tokens */
+  --chart-1: #0284c7;
+  --chart-2: #0f294a;
+  --chart-3: #06b6d4;
+  --chart-4: #10b981;
+  --chart-5: #f59e0b;
+
+  --radius: 0.625rem;
+
+  /* Deep navy sidebar navigation surface */
+  --sidebar: #09172e;
+  --sidebar-foreground: #e6eef9;
+  --sidebar-primary: #0ea5e9;
+  --sidebar-primary-foreground: #061326;
+  --sidebar-accent: #13294b;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: #1b365e;
+  --sidebar-ring: #38bdf8;
+}
+
+.dark {
+  --background: #071224;
+  --foreground: #edf3fc;
+  --card: #0d1d36;
+  --card-foreground: #edf3fc;
+  --popover: #0d1d36;
+  --popover-foreground: #edf3fc;
+  --primary: #38bdf8;
+  --primary-foreground: #061326;
+  --secondary: #152949;
+  --secondary-foreground: #e6eef9;
+  --muted: #122440;
+  --muted-foreground: #9cb0cc;
+  --accent: #0c3556;
+  --accent-foreground: #bae6fd;
+  --destructive: #f43f5e;
+  --border: #1d365c;
+  --input: #23406c;
+  --ring: #38bdf8;
+  --chart-1: #38bdf8;
+  --chart-2: #22d3ee;
+  --chart-3: #60a5fa;
+  --chart-4: #34d399;
+  --chart-5: #fbbf24;
+  --sidebar: #060f1f;
+  --sidebar-foreground: #e6eef9;
+  --sidebar-primary: #38bdf8;
+  --sidebar-primary-foreground: #061326;
+  --sidebar-accent: #102341;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: #172e52;
+  --sidebar-ring: #38bdf8;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+
+  html {
+    @apply font-sans;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
