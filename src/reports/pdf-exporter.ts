@@ -116,13 +116,13 @@ function drawEnvelopeVectorPlot(
 
   const rawMinCg = Math.min(...cgVals);
   const rawMaxCg = Math.max(...cgVals);
-  const cgSpan = Math.max(2, rawMaxCg - rawMinCg);
+  const cgSpan = Math.max(plot.armUnit === "mm" ? 25 : 2, rawMaxCg - rawMinCg);
   const minCg = rawMinCg - cgSpan * 0.14;
   const maxCg = rawMaxCg + cgSpan * 0.14;
 
   const rawMinWt = Math.min(...wtVals);
   const rawMaxWt = Math.max(...wtVals);
-  const wtSpan = Math.max(100, rawMaxWt - rawMinWt);
+  const wtSpan = Math.max(plot.weightUnit === "kg" ? 50 : 100, rawMaxWt - rawMinWt);
   const minWt = Math.max(0, rawMinWt - wtSpan * 0.12);
   const maxWt = rawMaxWt + wtSpan * 0.12;
 
@@ -150,7 +150,9 @@ function drawEnvelopeVectorPlot(
 
     const cgTick = minCg + ratio * (maxCg - minCg);
     const wtTick = minWt + ratio * (maxWt - minWt);
-    doc.text(cgTick.toFixed(1), gx, plotTop + plotH + 10, { align: "center" });
+    const cgTickStr =
+      plot.armUnit === "mm" ? Math.round(cgTick).toString() : cgTick.toFixed(1);
+    doc.text(cgTickStr, gx, plotTop + plotH + 10, { align: "center" });
     doc.text(Math.round(wtTick).toString(), plotLeft - 4, gy + 2, {
       align: "right",
     });

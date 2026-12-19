@@ -277,4 +277,26 @@ describe("LocalStorageAeroBalanceRepository", () => {
     );
     expect(wrongVersion.ok).toBe(false);
   });
+
+  it("saves and restores metric unit preference and global precision settings cleanly", async () => {
+    const adapter = createMemoryStorageAdapter();
+    const repo = new LocalStorageAeroBalanceRepository(adapter);
+
+    const metricSettings = {
+      ...DEFAULT_SIMULATOR_SETTINGS,
+      unitSystem: "metric_kg_mm" as const,
+      weightPrecisionDecimals: 2 as const,
+      cgPrecisionDecimals: 3 as const,
+      showZeroFuelOnEnvelope: false,
+    };
+
+    const saved = await repo.saveSettings(metricSettings);
+    expect(saved.ok).toBe(true);
+
+    const loaded = await repo.loadSettings();
+    expect(loaded.status).toBe("loaded");
+    if (loaded.status !== "loaded") return;
+
+    expect(loaded.value).toEqual(metricSettings);
+  });
 });

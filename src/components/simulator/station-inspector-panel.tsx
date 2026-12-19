@@ -2,6 +2,7 @@
 
 import { Plus, Trash2 } from "lucide-react";
 import { DecimalInput } from "@/components/common/decimal-input";
+import { FieldHelpTooltip } from "@/components/common/field-help-tooltip";
 import { StatusIndicator } from "@/components/common/status-indicator";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,13 +27,9 @@ import {
   type AircraftProfile,
   type LoadingStation,
 } from "@/domain/aircraft";
-import {
-  formatArm,
-  formatMoment,
-  formatWeight,
-  type WeightAndBalanceResult,
-} from "@/domain/calculations";
+import type { WeightAndBalanceResult } from "@/domain/calculations";
 import type { LoadingItem } from "@/domain/loading";
+import { useUnitFormatters } from "@/hooks/use-unit-formatters";
 
 interface StationInspectorPanelProps {
   profile: AircraftProfile;
@@ -57,6 +54,8 @@ export function StationInspectorPanel({
   onRemoveItem,
   onToggleItem,
 }: StationInspectorPanelProps) {
+  const fmt = useUnitFormatters(profile.units);
+
   if (!selectedStation) {
     return (
       <Card className="border-border bg-card shadow-xs">
@@ -84,8 +83,9 @@ export function StationInspectorPanel({
             >
               Selected Station
             </Label>
-            <span className="font-mono text-xs text-muted-foreground tabular-nums">
-              Arm {formatArm(selectedStation.arm, profile.units.arm, 2)}
+            <span className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground tabular-nums">
+              Arm {fmt.formatArm(selectedStation.arm)}
+              <FieldHelpTooltip glossaryKey="arm" />
             </span>
           </div>
           <Select value={selectedStation.id} onValueChange={onSelectStation}>
@@ -95,7 +95,7 @@ export function StationInspectorPanel({
             <SelectContent>
               {profile.stations.map((station) => (
                 <SelectItem key={station.id} value={station.id}>
-                  {station.name} ({station.arm} {profile.units.arm})
+                  {station.name} ({fmt.formatArm(station.arm)})
                 </SelectItem>
               ))}
             </SelectContent>
@@ -109,12 +109,12 @@ export function StationInspectorPanel({
             stationSubtotal?.exceedsMaxWeight ? (
               <StatusIndicator
                 variant="danger"
-                label={`Over ${selectedStation.maxWeight} ${profile.units.weight}`}
+                label={`Over ${fmt.formatWeight(selectedStation.maxWeight)}`}
               />
             ) : (
               <StatusIndicator
                 variant="info"
-                label={`Limit ${selectedStation.maxWeight} ${profile.units.weight}`}
+                label={`Limit ${fmt.formatWeight(selectedStation.maxWeight)}`}
               />
             )
           ) : (
@@ -139,8 +139,8 @@ export function StationInspectorPanel({
               className="font-mono text-base font-semibold text-foreground tabular-nums"
             >
               {stationSubtotal
-                ? formatWeight(stationSubtotal.totalWeight, profile.units.weight, 1)
-                : `— ${profile.units.weight}`}
+                ? fmt.formatWeight(stationSubtotal.totalWeight)
+                : `— ${fmt.weightUnit}`}
             </span>
           </div>
           <div>
@@ -149,8 +149,8 @@ export function StationInspectorPanel({
             </span>
             <span className="font-mono text-base font-semibold text-foreground tabular-nums">
               {stationSubtotal
-                ? formatMoment(stationSubtotal.totalMoment, profile.units.moment, 0)
-                : `— ${profile.units.moment}`}
+                ? fmt.formatMoment(stationSubtotal.totalMoment)
+                : `— ${fmt.momentUnit}`}
             </span>
           </div>
         </div>
@@ -231,14 +231,14 @@ export function StationInspectorPanel({
                           htmlFor={`sim-weight-${item.id}`}
                           className="text-[11px]"
                         >
-                          Weight ({profile.units.weight})
+                          Weight ({fmt.weightUnit})
                         </Label>
                         <DecimalInput
                           id={`sim-weight-${item.id}`}
-                          value={item.weight}
+                          value={fmt.toInputWeight(item.weight)}
                           onValueChange={(val) =>
                             onUpdateItem(item.id, {
-                              weight: val ?? Number.NaN,
+                              weight: fmt.fromInputWeight(val) ?? Number.NaN,
                             })
                           }
                           className="h-8 bg-card font-mono text-xs"
@@ -268,7 +268,7 @@ export function StationInspectorPanel({
                           <SelectContent>
                             {profile.stations.map((st) => (
                               <SelectItem key={st.id} value={st.id}>
-                                {st.name} ({st.arm} {profile.units.arm})
+                                {st.name} ({fmt.formatArm(st.arm)})
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -282,7 +282,7 @@ export function StationInspectorPanel({
                         {!item.enabled
                           ? "Excluded"
                           : itemResult
-                            ? formatMoment(itemResult.moment, profile.units.moment, 0)
+                            ? fmt.formatMoment(itemResult.moment)
                             : "—"}
                       </span>
                     </div>

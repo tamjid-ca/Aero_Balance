@@ -16,13 +16,11 @@ import {
   type CurveProps,
 } from "recharts";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { AircraftProfile, CgEnvelopeDefinition } from "@/domain/aircraft";
-import {
-  formatCg,
-  formatWeight,
-  type WeightAndBalanceResult,
-} from "@/domain/calculations";
+import type { WeightAndBalanceResult } from "@/domain/calculations";
 import type { LoadingEvaluationResult } from "@/domain/envelope";
+import { useUnitFormatters } from "@/hooks/use-unit-formatters";
 import { cn } from "@/lib/utils";
 
 const emptySubscribe = () => () => {};
@@ -149,6 +147,7 @@ export function CgEnvelopeChart({
   compact = false,
 }: CgEnvelopeChartProps) {
   const isClient = useIsClient();
+  const fmt = useUnitFormatters(profile.units);
   const primaryCheck = evaluationResult?.primaryEnvelopeResult;
   const sourceIncomplete =
     evaluationResult?.sourceDataState === "incomplete_source_data";
@@ -184,8 +183,8 @@ export function CgEnvelopeChart({
   }
 
   const envelopeData: ChartPoint[] = envelope.vertices.map((vertex, idx) => ({
-    cg: vertex.cg,
-    weight: vertex.weight,
+    cg: fmt.convertArmToDisplay(vertex.cg) ?? vertex.cg,
+    weight: fmt.convertWeightToDisplay(vertex.weight) ?? vertex.weight,
     pointLabel: `${envelope.name} Vertex ${idx + 1}`,
   }));
 
@@ -197,8 +196,12 @@ export function CgEnvelopeChart({
   const operatingData: ChartPoint[] = hasValidPoint
     ? [
         {
-          cg: calculationResult.cg as number,
-          weight: calculationResult.totalWeight as number,
+          cg:
+            fmt.convertArmToDisplay(calculationResult.cg) ??
+            (calculationResult.cg as number),
+          weight:
+            fmt.convertWeightToDisplay(calculationResult.totalWeight) ??
+            (calculationResult.totalWeight as number),
           pointLabel: "Current Loaded Operating Point",
         },
       ]
@@ -214,14 +217,20 @@ export function CgEnvelopeChart({
   const zeroFuelData: ChartPoint[] = hasZeroFuelPoint
     ? [
         {
-          cg: calculationResult.zeroFuelCg as number,
-          weight: calculationResult.zeroFuelWeight as number,
+          cg:
+            fmt.convertArmToDisplay(calculationResult.zeroFuelCg) ??
+            (calculationResult.zeroFuelCg as number),
+          weight:
+            fmt.convertWeightToDisplay(calculationResult.zeroFuelWeight) ??
+            (calculationResult.zeroFuelWeight as number),
           pointLabel: "Zero-Fuel Condition",
         },
       ]
     : [];
 
   const maxTakeoff = profile.weightLimits.maxTakeoffWeight;
+  const maxTakeoffDisplay =
+    maxTakeoff !== undefined ? fmt.convertWeightToDisplay(maxTakeoff) : null;
 
   const allCgs = [
     ...envelopeData.map((p) => p.cg),
@@ -232,18 +241,18 @@ export function CgEnvelopeChart({
     ...envelopeData.map((p) => p.weight),
     ...operatingData.map((p) => p.weight),
     ...zeroFuelData.map((p) => p.weight),
-    ...(maxTakeoff !== undefined ? [maxTakeoff] : []),
+    ...(maxTakeoffDisplay !== null ? [maxTakeoffDisplay] : []),
   ];
 
   const minCg = Math.min(...allCgs);
   const maxCg = Math.max(...allCgs);
-  const cgSpan = Math.max(1, maxCg - minCg);
-  const cgPad = Math.max(1, cgSpan * 0.14);
+  const cgSpan = Math.max(fmt.armUnit === "mm" ? 25 : 1, maxCg - minCg);
+  const cgPad = Math.max(fmt.armUnit === "mm" ? 25 : 1, cgSpan * 0.14);
 
   const minWeight = Math.min(...allWeights);
   const maxWeight = Math.max(...allWeights);
-  const wtSpan = Math.max(100, maxWeight - minWeight);
-  const wtPad = Math.max(50, wtSpan * 0.12);
+  const wtSpan = Math.max(fmt.weightUnit === "kg" ? 50 : 100, maxWeight - minWeight);
+  const wtPad = Math.max(fmt.weightUnit === "kg" ? 25 : 50, wtSpan * 0.12);
 
   const xDomain: [number, number] = [
     Math.floor((minCg - cgPad) * 10) / 10,
@@ -279,9 +288,13 @@ export function CgEnvelopeChart({
                 domain={xDomain}
                 tickCount={6}
                 tick={{ fontSize: 11, fill: "#4c5f7a" }}
-                tickFormatter={(val: number) => `${Number(val).toFixed(1)}`}
+                tickFormatter={(val: number) =>
+                  fmt.armUnit === "mm"
+                    ? `${Math.round(Number(val))}`
+                    : `${Number(val).toFixed(1)}`
+                }
                 label={{
-                  value: `Center of Gravity (${profile.units.arm} from datum)`,
+                  value: `Center of Gravity (${fmt.armUnit} from datum)`,
                   position: "insideBottom",
                   offset: -10,
                   style: { fontSize: 11, fill: "#334155", fontWeight: 500 },
@@ -297,7 +310,7 @@ export function CgEnvelopeChart({
                 tick={{ fontSize: 11, fill: "#4c5f7a" }}
                 tickFormatter={(val: number) => `${Math.round(Number(val))}`}
                 label={{
-                  value: `Weight (${profile.units.weight})`,
+                  value: `Weight (${fmt.weightUnit})`,
                   angle: -90,
                   position: "insideLeft",
                   offset: 0,
@@ -318,24 +331,25 @@ export function CgEnvelopeChart({
                         {point.pointLabel}
                       </p>
                       <p className="mt-1 font-mono text-muted-foreground tabular-nums">
-                        CG: {formatCg(point.cg, profile.units.arm, 2)}
+                        CG: {Number(point.cg).toFixed(fmt.cgDecimals)} {fmt.armUnit}
                       </p>
                       <p className="font-mono text-muted-foreground tabular-nums">
-                        Weight: {formatWeight(point.weight, profile.units.weight, 1)}
+                        Weight: {Number(point.weight).toFixed(fmt.weightDecimals)}{" "}
+                        {fmt.weightUnit}
                       </p>
                     </div>
                   );
                 }}
               />
 
-              {maxTakeoff !== undefined ? (
+              {maxTakeoffDisplay !== null ? (
                 <ReferenceLine
-                  y={maxTakeoff}
+                  y={maxTakeoffDisplay}
                   stroke="#d97706"
                   strokeDasharray="6 4"
                   strokeWidth={1.5}
                   label={{
-                    value: `MTOW ${formatWeight(maxTakeoff, profile.units.weight, 0)}`,
+                    value: `MTOW ${fmt.formatWeight(maxTakeoff, { decimals: 0 })}`,
                     position: "insideTopRight",
                     fill: "#b45309",
                     fontSize: 11,
@@ -379,8 +393,16 @@ export function CgEnvelopeChart({
             </ScatterChart>
           </ResponsiveContainer>
         ) : (
-          <div className="flex h-full w-full items-center justify-center rounded-lg border border-dashed border-border bg-muted/30 text-xs text-muted-foreground">
-            Loading CG envelope chart...
+          <div className="flex h-full w-full flex-col justify-between rounded-lg border border-border/60 bg-muted/20 p-4">
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-4 w-36" />
+              <Skeleton className="h-4 w-20" />
+            </div>
+            <Skeleton className="my-3 h-4/5 w-full rounded-md" />
+            <div className="flex justify-between">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-3 w-24" />
+            </div>
           </div>
         )}
       </div>

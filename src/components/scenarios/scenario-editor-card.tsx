@@ -3,6 +3,7 @@
 import * as React from "react";
 import { ArrowUpRight, Lock, Plus, Trash2 } from "lucide-react";
 import { DecimalInput } from "@/components/common/decimal-input";
+import { FieldHelpTooltip } from "@/components/common/field-help-tooltip";
 import { StatusIndicator } from "@/components/common/status-indicator";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,14 +24,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import type { AircraftProfile } from "@/domain/aircraft";
-import { formatCg, formatMoment, formatWeight } from "@/domain/calculations";
+import { IMPERIAL_UNITS, type AircraftProfile } from "@/domain/aircraft";
 import type { LoadingItem } from "@/domain/loading";
 import type {
   LoadingScenario,
   ScenarioEvaluationSnapshot,
   UpdateScenarioPatch,
 } from "@/domain/scenarios";
+import { useUnitFormatters } from "@/hooks/use-unit-formatters";
 import { getCgEnvelopeBadge, getWeightLimitsBadge } from "./scenario-badges";
 
 interface ScenarioEditorCardProps {
@@ -62,6 +63,9 @@ export function ScenarioEditorCard({
   onLoadIntoWorkbench,
   appliedFeedbackId,
 }: ScenarioEditorCardProps) {
+  const resolvedProfile = snapshot?.effectiveProfile ?? profile;
+  const fmt = useUnitFormatters(resolvedProfile?.units ?? IMPERIAL_UNITS);
+
   if (!scenario) {
     return (
       <Card className="border-border bg-card shadow-xs">
@@ -73,7 +77,6 @@ export function ScenarioEditorCard({
     );
   }
 
-  const resolvedProfile = snapshot?.effectiveProfile ?? profile;
   const calc = snapshot?.calculation;
   const evaluation = snapshot?.evaluation;
   const isCalcValid = calc?.status === "valid";
@@ -122,39 +125,37 @@ export function ScenarioEditorCard({
         {/* Live Calculated Telemetry for This Scenario */}
         <div className="grid gap-3 rounded-lg border border-border/80 bg-muted/25 p-3.5 sm:grid-cols-4">
           <div>
-            <span className="block text-[11px] font-medium text-muted-foreground uppercase">
-              Total Weight
+            <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground uppercase">
+              Total Weight <FieldHelpTooltip glossaryKey="weight" />
             </span>
             <span
               data-testid="editor-scenario-weight"
               className="font-mono text-base font-semibold tabular-nums"
             >
               {isCalcValid && resolvedProfile
-                ? formatWeight(calc.totalWeight, resolvedProfile.units.weight, 1)
+                ? fmt.formatWeight(calc.totalWeight)
                 : "—"}
             </span>
           </div>
           <div>
-            <span className="block text-[11px] font-medium text-muted-foreground uppercase">
-              Total Moment
+            <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground uppercase">
+              Total Moment <FieldHelpTooltip glossaryKey="moment" />
             </span>
             <span className="font-mono text-base font-semibold tabular-nums">
               {isCalcValid && resolvedProfile
-                ? formatMoment(calc.totalMoment, resolvedProfile.units.moment, 0)
+                ? fmt.formatMoment(calc.totalMoment)
                 : "—"}
             </span>
           </div>
           <div>
-            <span className="block text-[11px] font-medium text-muted-foreground uppercase">
-              Scenario CG
+            <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground uppercase">
+              Scenario CG <FieldHelpTooltip glossaryKey="cg" />
             </span>
             <span
               data-testid="editor-scenario-cg"
               className="font-mono text-base font-semibold text-sky-700 tabular-nums"
             >
-              {isCalcValid && resolvedProfile
-                ? formatCg(calc.cg, resolvedProfile.units.arm, 2)
-                : "—"}
+              {isCalcValid && resolvedProfile ? fmt.formatCg(calc.cg) : "—"}
             </span>
           </div>
           <div className="flex flex-col justify-center gap-1.5">
@@ -228,8 +229,7 @@ export function ScenarioEditorCard({
               {scenario.baselineOverride ? (
                 <p className="text-xs text-amber-800">
                   Custom baseline override stored (
-                  {scenario.baselineOverride.emptyWeight}{" "}
-                  {resolvedProfile?.units.weight ?? "lb"}).
+                  {fmt.formatWeight(scenario.baselineOverride.emptyWeight)}).
                 </p>
               ) : null}
             </div>
@@ -337,7 +337,7 @@ export function ScenarioEditorCard({
                         <SelectContent>
                           {resolvedProfile.stations.map((st) => (
                             <SelectItem key={st.id} value={st.id}>
-                              {st.name} ({st.arm} {resolvedProfile.units.arm})
+                              {st.name} ({fmt.formatArm(st.arm)})
                             </SelectItem>
                           ))}
                         </SelectContent>
@@ -349,14 +349,14 @@ export function ScenarioEditorCard({
                         htmlFor={`scen-item-weight-${item.id}`}
                         className="text-[11px]"
                       >
-                        Weight ({resolvedProfile.units.weight})
+                        Weight ({fmt.weightUnit})
                       </Label>
                       <DecimalInput
                         id={`scen-item-weight-${item.id}`}
-                        value={item.weight}
+                        value={fmt.toInputWeight(item.weight)}
                         onValueChange={(val) =>
                           onUpdateItem(scenario.id, item.id, {
-                            weight: val ?? Number.NaN,
+                            weight: fmt.fromInputWeight(val) ?? Number.NaN,
                           })
                         }
                         className="h-9 bg-card font-mono text-xs"
@@ -368,11 +368,7 @@ export function ScenarioEditorCard({
                         {!item.enabled
                           ? "Off"
                           : itemCalc
-                            ? formatMoment(
-                                itemCalc.moment,
-                                resolvedProfile.units.moment,
-                                0
-                              )
+                            ? fmt.formatMoment(itemCalc.moment)
                             : "—"}
                       </span>
                       <Button

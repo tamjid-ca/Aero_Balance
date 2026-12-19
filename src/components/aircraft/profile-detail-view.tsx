@@ -1,6 +1,7 @@
 "use client";
 
 import { BookMarked, Copy, Edit3, FlaskConical, Scale, Trash2 } from "lucide-react";
+import { FieldHelpTooltip } from "@/components/common/field-help-tooltip";
 import { StatusIndicator } from "@/components/common/status-indicator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ import {
   STATION_CATEGORY_LABELS,
   type AircraftProfile,
 } from "@/domain/aircraft";
+import { useUnitFormatters } from "@/hooks/use-unit-formatters";
 
 interface ProfileDetailViewProps {
   profile: AircraftProfile;
@@ -34,6 +36,7 @@ export function ProfileDetailView({
   onDelete,
 }: ProfileDetailViewProps) {
   const isDemo = profile.dataClassification === "demonstration";
+  const fmt = useUnitFormatters(profile.units);
 
   return (
     <div className="space-y-5">
@@ -115,29 +118,40 @@ export function ProfileDetailView({
             </h3>
             <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border/80 bg-muted/25 p-3.5 text-sm">
               <div>
-                <dt className="text-xs text-muted-foreground">Units</dt>
+                <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+                  Native / Display Units <FieldHelpTooltip glossaryKey="unitSystem" />
+                </dt>
                 <dd className="font-medium text-foreground">
-                  {profile.units.weight} / {profile.units.arm} ({profile.units.moment})
+                  {profile.units.weight} / {profile.units.arm}
+                  {fmt.isConverted ? (
+                    <span className="block text-xs text-sky-800">
+                      Viewing in {fmt.weightUnit} / {fmt.armUnit}
+                    </span>
+                  ) : null}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Basic Empty Weight</dt>
+                <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+                  Basic Empty Weight <FieldHelpTooltip glossaryKey="emptyWeight" />
+                </dt>
                 <dd className="font-mono font-semibold text-foreground tabular-nums">
-                  {profile.emptyWeight} {profile.units.weight}
+                  {fmt.formatWeight(profile.emptyWeight)}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">
-                  Authoritative Empty Input
+                <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+                  Authoritative Empty Input <FieldHelpTooltip glossaryKey="emptyArm" />
                 </dt>
                 <dd className="font-mono font-medium text-foreground tabular-nums">
                   {profile.emptyInputMode === "arm"
-                    ? `Arm: ${profile.emptyArm ?? "—"} ${profile.units.arm}`
-                    : `Moment: ${profile.emptyMoment ?? "—"} ${profile.units.moment}`}
+                    ? `Arm: ${fmt.formatArm(profile.emptyArm)}`
+                    : `Moment: ${fmt.formatMoment(profile.emptyMoment)}`}
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">Datum Reference</dt>
+                <dt className="flex items-center gap-1 text-xs text-muted-foreground">
+                  Datum Reference <FieldHelpTooltip glossaryKey="datum" />
+                </dt>
                 <dd className="text-xs leading-relaxed text-foreground">
                   {profile.datumDescription}
                 </dd>
@@ -147,14 +161,14 @@ export function ProfileDetailView({
 
           <div className="space-y-3">
             <h3 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-              Configured Weight Limits ({profile.units.weight})
+              Configured Weight Limits ({fmt.weightUnit})
             </h3>
             <dl className="grid grid-cols-2 gap-3 rounded-lg border border-border/80 bg-muted/25 p-3.5 text-sm">
               <div>
                 <dt className="text-xs text-muted-foreground">Max Ramp</dt>
                 <dd className="font-mono font-medium tabular-nums">
                   {profile.weightLimits.maxRampWeight !== undefined
-                    ? `${profile.weightLimits.maxRampWeight} ${profile.units.weight}`
+                    ? fmt.formatWeight(profile.weightLimits.maxRampWeight)
                     : "Not specified"}
                 </dd>
               </div>
@@ -162,7 +176,7 @@ export function ProfileDetailView({
                 <dt className="text-xs text-muted-foreground">Max Takeoff</dt>
                 <dd className="font-mono font-medium tabular-nums">
                   {profile.weightLimits.maxTakeoffWeight !== undefined
-                    ? `${profile.weightLimits.maxTakeoffWeight} ${profile.units.weight}`
+                    ? fmt.formatWeight(profile.weightLimits.maxTakeoffWeight)
                     : "Not specified"}
                 </dd>
               </div>
@@ -170,7 +184,7 @@ export function ProfileDetailView({
                 <dt className="text-xs text-muted-foreground">Max Landing</dt>
                 <dd className="font-mono font-medium tabular-nums">
                   {profile.weightLimits.maxLandingWeight !== undefined
-                    ? `${profile.weightLimits.maxLandingWeight} ${profile.units.weight}`
+                    ? fmt.formatWeight(profile.weightLimits.maxLandingWeight)
                     : "Not specified"}
                 </dd>
               </div>
@@ -178,7 +192,7 @@ export function ProfileDetailView({
                 <dt className="text-xs text-muted-foreground">Max Zero Fuel</dt>
                 <dd className="font-mono font-medium tabular-nums">
                   {profile.weightLimits.maxZeroFuelWeight !== undefined
-                    ? `${profile.weightLimits.maxZeroFuelWeight} ${profile.units.weight}`
+                    ? fmt.formatWeight(profile.weightLimits.maxZeroFuelWeight)
                     : "Not specified"}
                 </dd>
               </div>
@@ -279,8 +293,8 @@ export function ProfileDetailView({
               <tr className="border-b border-border text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                 <th className="py-2 pr-4">Station</th>
                 <th className="py-2 pr-4">Category</th>
-                <th className="py-2 pr-4">Arm ({profile.units.arm})</th>
-                <th className="py-2 pr-4">Max Limit ({profile.units.weight})</th>
+                <th className="py-2 pr-4">Arm ({fmt.armUnit})</th>
+                <th className="py-2 pr-4">Max Limit ({fmt.weightUnit})</th>
                 <th className="py-2">Notes</th>
               </tr>
             </thead>
@@ -297,11 +311,11 @@ export function ProfileDetailView({
                     {STATION_CATEGORY_LABELS[station.category]}
                   </td>
                   <td className="py-2.5 pr-4 font-mono font-medium text-foreground tabular-nums">
-                    {station.arm > 0 ? `+${station.arm}` : station.arm}
+                    {fmt.formatArm(station.arm, { includeUnit: false })}
                   </td>
                   <td className="py-2.5 pr-4 font-mono text-muted-foreground tabular-nums">
                     {station.maxWeight !== undefined
-                      ? station.maxWeight
+                      ? fmt.formatWeight(station.maxWeight, { includeUnit: false })
                       : "Unspecified"}
                   </td>
                   <td className="py-2.5 text-xs text-muted-foreground">
@@ -321,8 +335,8 @@ export function ProfileDetailView({
             CG Envelope Polygons ({profile.cgEnvelopes.length})
           </CardTitle>
           <CardDescription>
-            Ordered ({profile.units.arm}, {profile.units.weight}) boundary coordinates.
-            Evaluation never extrapolates beyond defined vertices.
+            Ordered ({fmt.armUnit}, {fmt.weightUnit}) boundary coordinates. Evaluation
+            never extrapolates beyond defined vertices.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 pt-4">
@@ -363,11 +377,9 @@ export function ProfileDetailView({
                       <span className="block font-sans text-[10px] font-medium text-muted-foreground uppercase">
                         Vertex {index + 1}
                       </span>
-                      <span>
-                        CG {vertex.cg} {profile.units.arm}
-                      </span>
+                      <span>CG {fmt.formatCg(vertex.cg)}</span>
                       <span className="block text-muted-foreground">
-                        Wt {vertex.weight} {profile.units.weight}
+                        Wt {fmt.formatWeight(vertex.weight)}
                       </span>
                     </div>
                   ))}

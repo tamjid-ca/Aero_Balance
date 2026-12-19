@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { FlaskConical, Plane, Scale } from "lucide-react";
+import { FieldHelpTooltip } from "@/components/common/field-help-tooltip";
 import { StatusIndicator } from "@/components/common/status-indicator";
 import { useAircraftProfiles } from "@/components/providers/aircraft-profile-provider";
 import { useLoadingState } from "@/components/providers/loading-state-provider";
@@ -24,8 +25,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { FICTIONAL_DEMO_BADGE_TEXT } from "@/domain/aircraft";
-import { formatCg, formatWeight } from "@/domain/calculations";
+import { FICTIONAL_DEMO_BADGE_TEXT, IMPERIAL_UNITS } from "@/domain/aircraft";
+import { useUnitFormatters } from "@/hooks/use-unit-formatters";
 import { CgEnvelopeChart } from "./cg-envelope-chart";
 import { EvaluationDiagnostics } from "./evaluation-diagnostics";
 
@@ -39,7 +40,12 @@ export function EnvelopeWorkspace() {
     evaluationResult,
   } = useLoadingState();
 
-  const [showZeroFuelPoint, setShowZeroFuelPoint] = React.useState(true);
+  const fmt = useUnitFormatters(
+    effectiveProfile?.units ?? selectedProfile?.units ?? IMPERIAL_UNITS
+  );
+  const [showZeroFuelPoint, setShowZeroFuelPoint] = React.useState(
+    fmt.showZeroFuelOnEnvelope
+  );
 
   if (!selectedProfile || !effectiveProfile || !evaluationResult) {
     return (
@@ -149,8 +155,9 @@ export function EnvelopeWorkspace() {
         <CardHeader className="border-b border-border/60">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <CardTitle className="text-lg font-semibold">
+              <CardTitle className="flex items-center gap-1.5 text-lg font-semibold">
                 {activeEnvelope?.name ?? "CG Envelope Plot"}
+                <FieldHelpTooltip glossaryKey="cgEnvelope" />
               </CardTitle>
               <CardDescription>
                 {activeEnvelope?.applicableConditions ??
@@ -160,12 +167,8 @@ export function EnvelopeWorkspace() {
             <div className="flex flex-wrap items-center gap-2">
               {calculationResult?.status === "valid" ? (
                 <span className="rounded-md border border-border bg-muted/40 px-2.5 py-1 font-mono text-xs text-foreground tabular-nums">
-                  {formatWeight(
-                    calculationResult.totalWeight,
-                    effectiveProfile.units.weight,
-                    1
-                  )}{" "}
-                  @ {formatCg(calculationResult.cg, effectiveProfile.units.arm, 2)}
+                  {fmt.formatWeight(calculationResult.totalWeight)} @{" "}
+                  {fmt.formatCg(calculationResult.cg)}
                 </span>
               ) : null}
               {evaluationResult.cgEnvelopeState === "inside_envelope" ? (
@@ -204,7 +207,7 @@ export function EnvelopeWorkspace() {
               bounds.forwardCg !== null &&
               bounds.aftCg !== null &&
               calculationResult?.totalWeight !== null
-                ? `At ${formatWeight(calculationResult?.totalWeight, effectiveProfile.units.weight, 1)}, allowable CG span inside "${activeEnvelope.name}" is ${formatCg(bounds.forwardCg, effectiveProfile.units.arm, 2)} to ${formatCg(bounds.aftCg, effectiveProfile.units.arm, 2)}.`
+                ? `At ${fmt.formatWeight(calculationResult?.totalWeight)}, allowable CG span inside "${activeEnvelope.name}" is ${fmt.formatCg(bounds.forwardCg)} to ${fmt.formatCg(bounds.aftCg)}.`
                 : "Configured polygon vertices defining this boundary (no extrapolation outside weight bounds)."}
             </CardDescription>
           </CardHeader>
@@ -217,9 +220,9 @@ export function EnvelopeWorkspace() {
                 <span className="block font-sans text-[10px] font-medium text-muted-foreground uppercase">
                   Vertex {idx + 1}
                 </span>
-                <span>CG {formatCg(vertex.cg, effectiveProfile.units.arm, 2)}</span>
+                <span>CG {fmt.formatCg(vertex.cg)}</span>
                 <span className="block text-muted-foreground">
-                  Wt {formatWeight(vertex.weight, effectiveProfile.units.weight, 1)}
+                  Wt {fmt.formatWeight(vertex.weight)}
                 </span>
               </div>
             ))}

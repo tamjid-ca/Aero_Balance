@@ -1,23 +1,30 @@
 import { describe, expect, it } from "vitest";
 import {
   IMPERIAL_UNITS,
+  METRIC_UNITS,
   createDemoAircraftProfile,
   type AircraftProfile,
 } from "@/domain/aircraft";
 import {
   INCHES_TO_MILLIMETERS,
   POUNDS_TO_KILOGRAMS,
+  POUND_INCHES_TO_KILOGRAM_MILLIMETERS,
   calculateFromBaselineAndStations,
   calculateItemMoment,
   calculateLoadingDelta,
   calculateWeightAndBalance,
   convertArm,
+  convertInputWeightToNative,
+  convertMoment,
   convertWeight,
   formatArm,
   formatCg,
+  formatCgInPreference,
   formatMoment,
+  formatMomentInPreference,
   formatSignedDelta,
   formatWeight,
+  formatWeightInPreference,
   neumaierSum,
 } from "@/domain/calculations";
 import {
@@ -487,5 +494,81 @@ describe("unit conversions and display formatters", () => {
     expect(formatWeight(null, "lb")).toBe("—");
     expect(formatCg(Number.NaN, "in")).toBe("—");
     expect(formatMoment(Number.POSITIVE_INFINITY, "lb-in")).toBe("—");
+  });
+
+  it("computes full weight, moment, and CG cleanly for native metric (kg/mm) profiles and converts display units safely", () => {
+    const metricProfile: AircraftProfile = {
+      id: "metric-demo-calc",
+      name: "Metric Study Profile",
+      variantOrModel: "M-100",
+      category: "single_engine",
+      dataClassification: "demonstration",
+      validationStatus: "demo_synthetic",
+      dataRevision: "Demo Rev 1",
+      units: METRIC_UNITS,
+      datumDescription: "Nose datum (0 mm)",
+      emptyWeight: 700,
+      emptyInputMode: "arm",
+      emptyArm: 1000,
+      weightLimits: { maxTakeoffWeight: 1100 },
+      stations: [
+        { id: "crew", name: "Crew", category: "seat", arm: 950 },
+        { id: "fuel", name: "Fuel", category: "fuel", arm: 1150 },
+      ],
+      cgEnvelopes: [],
+    };
+
+    const result = calculateWeightAndBalance(metricProfile, [
+      {
+        id: "crew-load",
+        label: "Crew",
+        category: "seat",
+        stationId: "crew",
+        weight: 160,
+        weightUnit: "kg",
+        armUnit: "mm",
+        enabled: true,
+      },
+      {
+        id: "fuel-load",
+        label: "Fuel",
+        category: "fuel",
+        stationId: "fuel",
+        weight: 100,
+        weightUnit: "kg",
+        armUnit: "mm",
+        enabled: true,
+      },
+    ]);
+
+    expect(result.status).toBe("valid");
+    expect(result.totalWeight).toBe(960);
+    expect(result.totalMoment).toBe(700 * 1000 + 160 * 950 + 100 * 1150);
+    expect(result.cg).toBeCloseTo(967000 / 960, 12);
+
+    // Moment & display unit conversion helpers preserve full precision until formatting
+    expect(convertMoment(100, "lb-in", "kg-mm")).toBeCloseTo(
+      100 * POUND_INCHES_TO_KILOGRAM_MILLIMETERS,
+      10
+    );
+    expect(convertMoment(100, "kg-mm", "kg-mm")).toBe(100);
+    expect(convertMoment(Number.NaN, "lb-in", "kg-mm")).toBeNull();
+
+    // 1,500 lb -> 680.388555 kg
+    expect(formatWeightInPreference(1500, "lb", "metric_kg_mm", 1)).toBe("680.4 kg");
+    expect(formatWeightInPreference(1500, "lb", "imperial_lb_in", 2)).toBe(
+      "1,500.00 lb"
+    );
+    expect(formatCgInPreference(40, "in", "metric_kg_mm", 1)).toBe("1,016.0 mm");
+    expect(formatMomentInPreference(1000, "lb-in", "metric_kg_mm", 0)).toBe(
+      "11,521 kg-mm"
+    );
+
+    const nativeRoundTrip = convertInputWeightToNative(
+      680.388555,
+      "metric_kg_mm",
+      "lb"
+    );
+    expect(nativeRoundTrip).toBeCloseTo(1500, 6);
   });
 });

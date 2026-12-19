@@ -7,6 +7,7 @@ import {
   FlaskConical,
   ShieldAlert,
 } from "lucide-react";
+import { FieldHelpTooltip } from "@/components/common/field-help-tooltip";
 import { StatusIndicator } from "@/components/common/status-indicator";
 import { CgEnvelopeChart } from "@/components/envelope/cg-envelope-chart";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -158,8 +159,8 @@ export function ReportPreview({
         {/* Summary KPI Grid */}
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-lg border border-border bg-card p-3.5">
-            <span className="block text-[11px] font-medium text-muted-foreground uppercase">
-              Total Loaded Weight
+            <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground uppercase">
+              Total Loaded Weight <FieldHelpTooltip glossaryKey="weight" />
             </span>
             <span
               data-testid="report-total-weight"
@@ -169,8 +170,8 @@ export function ReportPreview({
             </span>
           </div>
           <div className="rounded-lg border border-border bg-card p-3.5">
-            <span className="block text-[11px] font-medium text-muted-foreground uppercase">
-              Total Moment
+            <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground uppercase">
+              Total Moment <FieldHelpTooltip glossaryKey="moment" />
             </span>
             <span
               data-testid="report-total-moment"
@@ -180,8 +181,8 @@ export function ReportPreview({
             </span>
           </div>
           <div className="rounded-lg border border-border bg-card p-3.5">
-            <span className="block text-[11px] font-medium text-muted-foreground uppercase">
-              Calculated CG
+            <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground uppercase">
+              Calculated CG <FieldHelpTooltip glossaryKey="cg" />
             </span>
             <span
               data-testid="report-cg"
@@ -191,8 +192,8 @@ export function ReportPreview({
             </span>
           </div>
           <div className="rounded-lg border border-border bg-card p-3.5">
-            <span className="block text-[11px] font-medium text-muted-foreground uppercase">
-              Zero-Fuel Weight / CG
+            <span className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground uppercase">
+              Zero-Fuel Weight / CG <FieldHelpTooltip glossaryKey="zeroFuelWeight" />
             </span>
             <span className="font-mono text-base font-semibold text-foreground tabular-nums">
               {model.totals.zeroFuelWeightFormatted} @{" "}

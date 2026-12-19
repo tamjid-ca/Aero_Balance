@@ -1,19 +1,34 @@
-export type WeightUnit = "lb";
-export type ArmUnit = "in";
-export type MomentUnit = "lb-in";
+export type MeasurementSystem = "imperial" | "metric";
+export type WeightUnit = "lb" | "kg";
+export type ArmUnit = "in" | "mm";
+export type MomentUnit = "lb-in" | "kg-mm";
 
-export interface MeasurementUnits {
-  system: "imperial";
-  weight: WeightUnit;
-  arm: ArmUnit;
-  moment: MomentUnit;
-}
+export type MeasurementUnits =
+  | {
+      system: "imperial";
+      weight: "lb";
+      arm: "in";
+      moment: "lb-in";
+    }
+  | {
+      system: "metric";
+      weight: "kg";
+      arm: "mm";
+      moment: "kg-mm";
+    };
 
 export const IMPERIAL_UNITS: MeasurementUnits = {
   system: "imperial",
   weight: "lb",
   arm: "in",
   moment: "lb-in",
+} as const;
+
+export const METRIC_UNITS: MeasurementUnits = {
+  system: "metric",
+  weight: "kg",
+  arm: "mm",
+  moment: "kg-mm",
 } as const;
 
 export type AircraftCategory =

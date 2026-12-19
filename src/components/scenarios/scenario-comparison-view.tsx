@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, GitCompareArrows } from "lucide-react";
+import { FieldHelpTooltip } from "@/components/common/field-help-tooltip";
 import { StatusIndicator } from "@/components/common/status-indicator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -12,13 +13,17 @@ import {
 } from "@/components/ui/card";
 import { FICTIONAL_DEMO_BADGE_TEXT, type AircraftProfile } from "@/domain/aircraft";
 import {
-  formatArm,
-  formatCg,
-  formatMoment,
-  formatSignedDelta,
-  formatWeight,
+  formatArmInPreference,
+  formatCgInPreference,
+  formatMomentInPreference,
+  formatSignedCgDeltaInPreference,
+  formatSignedMomentDeltaInPreference,
+  formatSignedWeightDeltaInPreference,
+  formatWeightInPreference,
+  type DisplayUnitPreference,
 } from "@/domain/calculations";
 import type { ScenarioComparisonResult } from "@/domain/scenarios";
+import { useUnitFormatters } from "@/hooks/use-unit-formatters";
 import { getCgEnvelopeBadge, getWeightLimitsBadge } from "./scenario-badges";
 
 interface ScenarioComparisonViewProps {
@@ -26,11 +31,21 @@ interface ScenarioComparisonViewProps {
   units: AircraftProfile["units"];
 }
 
-function formatCgDirection(cgDelta: number | null, armUnit: string): string {
+function formatCgDirection(
+  cgDelta: number | null,
+  sourceArmUnit: AircraftProfile["units"]["arm"],
+  unitSystem: DisplayUnitPreference,
+  cgDecimals: number
+): string {
   if (cgDelta === null || !Number.isFinite(cgDelta)) {
     return "—";
   }
-  const signed = formatSignedDelta(cgDelta, armUnit, 2);
+  const signed = formatSignedCgDeltaInPreference(
+    cgDelta,
+    sourceArmUnit,
+    unitSystem,
+    cgDecimals
+  );
   if (Math.abs(cgDelta) < 0.005) {
     return `${signed} (No shift)`;
   }
@@ -41,6 +56,7 @@ export function ScenarioComparisonView({
   comparison,
   units,
 }: ScenarioComparisonViewProps) {
+  const fmt = useUnitFormatters(units);
   if (!comparison || comparison.entries.length === 0) {
     return (
       <Card className="border-border bg-card shadow-xs">
@@ -149,7 +165,9 @@ export function ScenarioComparisonView({
               {/* Total Weight */}
               <tr>
                 <th scope="row" className="bg-muted/20 px-4 py-3 font-medium">
-                  Total Loaded Weight
+                  <span className="inline-flex items-center gap-1">
+                    Total Loaded Weight <FieldHelpTooltip glossaryKey="weight" />
+                  </span>
                 </th>
                 {entries.map((entry) => {
                   const calc = entry.snapshot.calculation;
@@ -162,14 +180,24 @@ export function ScenarioComparisonView({
                     >
                       <span className="block text-sm font-semibold text-foreground">
                         {valid
-                          ? formatWeight(calc.totalWeight, entryUnits.weight, 1)
+                          ? formatWeightInPreference(
+                              calc.totalWeight,
+                              entryUnits.weight,
+                              fmt.unitSystem,
+                              fmt.weightDecimals
+                            )
                           : "Invalid"}
                       </span>
                       {!entry.isBaseline ? (
                         <span className="mt-0.5 block text-[11px] text-muted-foreground">
                           Delta:{" "}
                           {entry.compatible
-                            ? formatSignedDelta(entry.weightDelta, units.weight, 1)
+                            ? formatSignedWeightDeltaInPreference(
+                                entry.weightDelta,
+                                units.weight,
+                                fmt.unitSystem,
+                                fmt.weightDecimals
+                              )
                             : "—"}
                         </span>
                       ) : null}
@@ -181,7 +209,9 @@ export function ScenarioComparisonView({
               {/* Total Moment */}
               <tr>
                 <th scope="row" className="bg-muted/20 px-4 py-3 font-medium">
-                  Total Moment
+                  <span className="inline-flex items-center gap-1">
+                    Total Moment <FieldHelpTooltip glossaryKey="moment" />
+                  </span>
                 </th>
                 {entries.map((entry) => {
                   const calc = entry.snapshot.calculation;
@@ -194,14 +224,24 @@ export function ScenarioComparisonView({
                     >
                       <span className="block text-sm font-semibold text-foreground">
                         {valid
-                          ? formatMoment(calc.totalMoment, entryUnits.moment, 0)
+                          ? formatMomentInPreference(
+                              calc.totalMoment,
+                              entryUnits.moment,
+                              fmt.unitSystem,
+                              fmt.momentDecimals
+                            )
                           : "Invalid"}
                       </span>
                       {!entry.isBaseline ? (
                         <span className="mt-0.5 block text-[11px] text-muted-foreground">
                           Delta:{" "}
                           {entry.compatible
-                            ? formatSignedDelta(entry.momentDelta, units.moment, 0)
+                            ? formatSignedMomentDeltaInPreference(
+                                entry.momentDelta,
+                                units.moment,
+                                fmt.unitSystem,
+                                fmt.momentDecimals
+                              )
                             : "—"}
                         </span>
                       ) : null}
@@ -213,7 +253,9 @@ export function ScenarioComparisonView({
               {/* Calculated CG & Shift */}
               <tr>
                 <th scope="row" className="bg-muted/20 px-4 py-3 font-medium">
-                  Calculated CG &amp; Shift
+                  <span className="inline-flex items-center gap-1">
+                    Calculated CG &amp; Shift <FieldHelpTooltip glossaryKey="cg" />
+                  </span>
                 </th>
                 {entries.map((entry) => {
                   const calc = entry.snapshot.calculation;
@@ -225,12 +267,24 @@ export function ScenarioComparisonView({
                       className="border-l border-border/60 px-4 py-3 font-mono tabular-nums"
                     >
                       <span className="block text-sm font-semibold text-sky-800">
-                        {valid ? formatCg(calc.cg, entryUnits.arm, 2) : "Unavailable"}
+                        {valid
+                          ? formatCgInPreference(
+                              calc.cg,
+                              entryUnits.arm,
+                              fmt.unitSystem,
+                              fmt.cgDecimals
+                            )
+                          : "Unavailable"}
                       </span>
                       {!entry.isBaseline ? (
                         <span className="mt-0.5 block text-[11px] text-muted-foreground">
                           {entry.compatible
-                            ? formatCgDirection(entry.cgDelta, units.arm)
+                            ? formatCgDirection(
+                                entry.cgDelta,
+                                units.arm,
+                                fmt.unitSystem,
+                                fmt.cgDecimals
+                              )
                             : "—"}
                         </span>
                       ) : null}
@@ -242,7 +296,10 @@ export function ScenarioComparisonView({
               {/* Zero-Fuel Weight & CG */}
               <tr>
                 <th scope="row" className="bg-muted/20 px-4 py-3 font-medium">
-                  Zero-Fuel Weight / CG
+                  <span className="inline-flex items-center gap-1">
+                    Zero-Fuel Weight / CG{" "}
+                    <FieldHelpTooltip glossaryKey="zeroFuelWeight" />
+                  </span>
                 </th>
                 {entries.map((entry) => {
                   const calc = entry.snapshot.calculation;
@@ -255,14 +312,14 @@ export function ScenarioComparisonView({
                     >
                       <span className="block text-foreground">
                         {valid
-                          ? `${formatWeight(calc.zeroFuelWeight, entryUnits.weight, 1)} @ ${formatCg(calc.zeroFuelCg, entryUnits.arm, 2)}`
+                          ? `${formatWeightInPreference(calc.zeroFuelWeight, entryUnits.weight, fmt.unitSystem, fmt.weightDecimals)} @ ${formatCgInPreference(calc.zeroFuelCg, entryUnits.arm, fmt.unitSystem, fmt.cgDecimals)}`
                           : "—"}
                       </span>
                       {!entry.isBaseline ? (
                         <span className="mt-0.5 block text-[11px] text-muted-foreground">
                           ZFW Δ{" "}
                           {entry.compatible
-                            ? `${formatSignedDelta(entry.zeroFuelWeightDelta, units.weight, 1)} · CG Δ ${formatSignedDelta(entry.zeroFuelCgDelta, units.arm, 2)}`
+                            ? `${formatSignedWeightDeltaInPreference(entry.zeroFuelWeightDelta, units.weight, fmt.unitSystem, fmt.weightDecimals)} · CG Δ ${formatSignedCgDeltaInPreference(entry.zeroFuelCgDelta, units.arm, fmt.unitSystem, fmt.cgDecimals)}`
                             : "—"}
                         </span>
                       ) : null}
@@ -356,7 +413,13 @@ export function ScenarioComparisonView({
                           {station.stationName}
                         </span>
                         <span className="font-mono text-[11px] text-muted-foreground">
-                          Arm {formatArm(station.arm, units.arm, 2)}
+                          Arm{" "}
+                          {formatArmInPreference(
+                            station.arm,
+                            units.arm,
+                            fmt.unitSystem,
+                            fmt.cgDecimals
+                          )}
                         </span>
                       </th>
                       {entries.map((entry) => {
@@ -379,12 +442,22 @@ export function ScenarioComparisonView({
                             className="border-l border-border/60 px-4 py-2.5 font-mono tabular-nums"
                           >
                             <span className="font-semibold text-foreground">
-                              {formatWeight(match?.targetWeight, units.weight, 1)}
+                              {formatWeightInPreference(
+                                match?.targetWeight,
+                                units.weight,
+                                fmt.unitSystem,
+                                fmt.weightDecimals
+                              )}
                             </span>
                             {!entry.isBaseline ? (
                               <span className="ml-2 text-[11px] text-muted-foreground">
                                 (
-                                {formatSignedDelta(match?.weightDelta, units.weight, 1)}
+                                {formatSignedWeightDeltaInPreference(
+                                  match?.weightDelta,
+                                  units.weight,
+                                  fmt.unitSystem,
+                                  fmt.weightDecimals
+                                )}
                                 )
                               </span>
                             ) : null}

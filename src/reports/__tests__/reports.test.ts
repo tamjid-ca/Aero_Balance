@@ -170,4 +170,42 @@ describe("Weight & Balance report model and PDF generation", () => {
     expect(decoded).toContain("Page 1 of");
     expect(decoded).toContain(`Page ${pageCount} of ${pageCount}`);
   });
+
+  it("formats reports and plots in Metric (kg / mm / kg-mm) with custom study date and global precision", () => {
+    const profile = createDemoAircraftProfile();
+    const [balancedScenario] = createDemoScenarioPresets(profile);
+    if (!balancedScenario) return;
+
+    const calc = calculateWeightAndBalance(profile, balancedScenario.items);
+    const evaluation = evaluateWeightAndBalance(profile, calc, {
+      selectedEnvelopeId: balancedScenario.selectedEnvelopeId,
+    });
+
+    const metricModel = buildReportDocumentModel({
+      profile,
+      configurationName: balancedScenario.name,
+      items: balancedScenario.items,
+      calculationResult: calc,
+      evaluationResult: evaluation,
+      selectedEnvelopeId: balancedScenario.selectedEnvelopeId,
+      unitSystem: "metric_kg_mm",
+      weightDecimals: 2,
+      cgDecimals: 1,
+      studyDate: "2026-12-18",
+      generatedAt: new Date("2026-12-18T14:30:00.000Z"),
+    });
+
+    expect(metricModel.generatedAtDisplay).toContain("Study Date: 2026-12-18");
+    expect(metricModel.totals.totalWeightFormatted).toBe("966.15 kg");
+    // Exact full-precision CG (86,340 / 2,130 = 40.535211... in) * 25.4 = 1,029.594... mm
+    expect(metricModel.totals.cgFormatted).toBe("1,029.6 mm");
+    expect(metricModel.totals.totalMomentFormatted).toMatch(/kg-mm$/);
+    expect(metricModel.envelopePlot.weightUnit).toBe("kg");
+    expect(metricModel.envelopePlot.armUnit).toBe("mm");
+
+    const bytes = exportReportPdfBytes(metricModel);
+    const pdfText = new TextDecoder().decode(bytes);
+    expect(pdfText).toContain("966.15 kg");
+    expect(pdfText).toContain("1,029.6 mm");
+  });
 });

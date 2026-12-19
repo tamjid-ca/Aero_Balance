@@ -8,7 +8,7 @@ import {
 import { PERSISTENCE_SCHEMA_VERSION } from "./types";
 
 export const SimulatorSettingsSchema = z.object({
-  unitSystem: z.literal("imperial_lb_in"),
+  unitSystem: z.enum(["imperial_lb_in", "metric_kg_mm"]),
   weightPrecisionDecimals: z.union([z.literal(0), z.literal(1), z.literal(2)]),
   cgPrecisionDecimals: z.union([z.literal(1), z.literal(2), z.literal(3)]),
   showZeroFuelOnEnvelope: z.boolean(),

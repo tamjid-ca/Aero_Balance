@@ -43,6 +43,9 @@ Every calculation or envelope change must keep passing independent test cases co
     - Point outside forward limit, outside aft limit, above max weight, and below minimum envelope weight.
     - Exact polygon vertex and edge points handled deterministically via epsilon tolerance.
     - Missing, `< 3` vertex, or zero-area degenerate envelopes -> return `"unavailable"` evaluation status, never a false pass.
+11. **Metric Units & Global Display Formatting**:
+    - Native `METRIC_UNITS` (`kg`, `mm`, `kg-mm`) aircraft profile calculations and Zod schema enforcement (while rejecting mixed units such as `kg` with `in`).
+    - Exact international conversion (`POUNDS_TO_KILOGRAMS`, `INCHES_TO_MILLIMETERS`, `POUND_INCHES_TO_KILOGRAM_MILLIMETERS`), input round-tripping without precision drift, and Metric PDF report generation.
 
 ## 5. Browser & Accessibility Verification Checklist (UI Phases)
 
@@ -50,3 +53,4 @@ Every calculation or envelope change must keep passing independent test cases co
 - Verify interactive controls via keyboard navigation (`Tab`, `Enter`, `Space`, arrow/select focus).
 - Verify loading status indicators combine text + icon + visual contrast (never color alone).
 - Verify no `NaN`, `Infinity`, or uncaught console errors appear during invalid or empty input entry.
+- Verify global Imperial/Metric unit menu switching, global decimal precision, beginner glossary tooltips, and `DatePicker` controls work cleanly in browser E2E (`e2e/desktop.spec.ts` and `e2e/mobile.spec.ts`).

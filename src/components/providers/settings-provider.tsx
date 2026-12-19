@@ -1,6 +1,8 @@
 "use client";
 
 import * as React from "react";
+import type { MeasurementUnits } from "@/domain/aircraft";
+import { resolveDisplayUnits } from "@/domain/calculations";
 import {
   DEFAULT_SIMULATOR_SETTINGS,
   getBrowserAeroBalanceRepository,
@@ -15,6 +17,7 @@ import { useScenarios } from "./scenario-provider";
 
 interface SettingsContextValue {
   settings: SimulatorSettings;
+  isHydrated: boolean;
   allPersistenceNotices: string[];
   lastSaveError: string | null;
   usageSummary: StorageUsageSummary | null;
@@ -66,6 +69,7 @@ export function SettingsProvider({
   const [settings, setSettings] = React.useState<SimulatorSettings>(
     DEFAULT_SIMULATOR_SETTINGS
   );
+  const [isHydrated, setIsHydrated] = React.useState(false);
   const [settingsNotices, setSettingsNotices] = React.useState<string[]>([]);
   const [lastSaveError, setLastSaveError] = React.useState<string | null>(null);
   const [usageSummary, setUsageSummary] = React.useState<StorageUsageSummary | null>(
@@ -88,6 +92,7 @@ export function SettingsProvider({
       } else if (res.status === "corrupted") {
         setSettingsNotices([res.error]);
       }
+      setIsHydrated(true);
       void resolvedRepo.getStorageUsageSummary().then((summary) => {
         if (!cancelled) {
           setUsageSummary(summary);
@@ -215,6 +220,7 @@ export function SettingsProvider({
   const value = React.useMemo<SettingsContextValue>(
     () => ({
       settings,
+      isHydrated,
       allPersistenceNotices,
       lastSaveError,
       usageSummary,
@@ -226,6 +232,7 @@ export function SettingsProvider({
     }),
     [
       settings,
+      isHydrated,
       allPersistenceNotices,
       lastSaveError,
       usageSummary,
@@ -238,6 +245,40 @@ export function SettingsProvider({
   );
 
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>;
+}
+
+export function useOptionalSettings(): SettingsContextValue | null {
+  return React.useContext(SettingsContext);
+}
+
+export interface DisplayPreferences {
+  unitSystem: SimulatorSettings["unitSystem"];
+  displayUnits: MeasurementUnits;
+  weightPrecisionDecimals: SimulatorSettings["weightPrecisionDecimals"];
+  cgPrecisionDecimals: SimulatorSettings["cgPrecisionDecimals"];
+  momentDecimals: number;
+  showZeroFuelOnEnvelope: boolean;
+}
+
+/**
+ * Returns global display preferences with a safe fallback when components
+ * are rendered standalone in unit/integration tests without SettingsProvider.
+ */
+export function useDisplayPreferences(): DisplayPreferences {
+  const ctx = React.useContext(SettingsContext);
+  const effective = ctx?.settings ?? DEFAULT_SIMULATOR_SETTINGS;
+
+  return React.useMemo(
+    () => ({
+      unitSystem: effective.unitSystem,
+      displayUnits: resolveDisplayUnits(effective.unitSystem),
+      weightPrecisionDecimals: effective.weightPrecisionDecimals,
+      cgPrecisionDecimals: effective.cgPrecisionDecimals,
+      momentDecimals: effective.weightPrecisionDecimals === 2 ? 1 : 0,
+      showZeroFuelOnEnvelope: effective.showZeroFuelOnEnvelope,
+    }),
+    [effective]
+  );
 }
 
 export function useSettings(): SettingsContextValue {

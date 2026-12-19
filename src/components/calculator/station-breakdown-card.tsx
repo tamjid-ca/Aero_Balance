@@ -1,5 +1,6 @@
 "use client";
 
+import { FieldHelpTooltip } from "@/components/common/field-help-tooltip";
 import { StatusIndicator } from "@/components/common/status-indicator";
 import {
   Card,
@@ -9,12 +10,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { AircraftProfile } from "@/domain/aircraft";
-import {
-  formatArm,
-  formatMoment,
-  formatWeight,
-  type WeightAndBalanceResult,
-} from "@/domain/calculations";
+import type { WeightAndBalanceResult } from "@/domain/calculations";
+import { useUnitFormatters } from "@/hooks/use-unit-formatters";
 
 interface StationBreakdownCardProps {
   profile: AircraftProfile;
@@ -22,6 +19,7 @@ interface StationBreakdownCardProps {
 }
 
 export function StationBreakdownCard({ profile, result }: StationBreakdownCardProps) {
+  const fmt = useUnitFormatters(profile.units);
   if (!result || result.status !== "valid") {
     return null;
   }
@@ -42,10 +40,29 @@ export function StationBreakdownCard({ profile, result }: StationBreakdownCardPr
           <thead>
             <tr className="border-b border-border text-xs font-semibold tracking-wider text-muted-foreground uppercase">
               <th className="py-2 pr-4">Station</th>
-              <th className="py-2 pr-4">Arm ({profile.units.arm})</th>
-              <th className="py-2 pr-4">Subtotal Weight ({profile.units.weight})</th>
-              <th className="py-2 pr-4">Subtotal Moment ({profile.units.moment})</th>
-              <th className="py-2">Station Limit Check</th>
+              <th className="py-2 pr-4">
+                <span className="inline-flex items-center gap-1">
+                  Arm ({fmt.armUnit}) <FieldHelpTooltip glossaryKey="arm" />
+                </span>
+              </th>
+              <th className="py-2 pr-4">
+                <span className="inline-flex items-center gap-1">
+                  Subtotal Weight ({fmt.weightUnit}){" "}
+                  <FieldHelpTooltip glossaryKey="weight" />
+                </span>
+              </th>
+              <th className="py-2 pr-4">
+                <span className="inline-flex items-center gap-1">
+                  Subtotal Moment ({fmt.momentUnit}){" "}
+                  <FieldHelpTooltip glossaryKey="moment" />
+                </span>
+              </th>
+              <th className="py-2">
+                <span className="inline-flex items-center gap-1">
+                  Station Limit Check{" "}
+                  <FieldHelpTooltip glossaryKey="stationMaxWeight" />
+                </span>
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-border/70">
@@ -55,13 +72,13 @@ export function StationBreakdownCard({ profile, result }: StationBreakdownCardPr
                   {station.stationName}
                 </td>
                 <td className="py-2.5 pr-4 font-mono text-muted-foreground tabular-nums">
-                  {formatArm(station.arm, undefined, 2)}
+                  {fmt.formatArm(station.arm, { includeUnit: false })}
                 </td>
                 <td className="py-2.5 pr-4 font-mono font-medium text-foreground tabular-nums">
-                  {formatWeight(station.totalWeight, undefined, 1)}
+                  {fmt.formatWeight(station.totalWeight, { includeUnit: false })}
                 </td>
                 <td className="py-2.5 pr-4 font-mono text-foreground tabular-nums">
-                  {formatMoment(station.totalMoment, undefined, 0)}
+                  {fmt.formatMoment(station.totalMoment, { includeUnit: false })}
                 </td>
                 <td className="py-2.5">
                   {station.maxWeight === undefined ? (
@@ -69,12 +86,12 @@ export function StationBreakdownCard({ profile, result }: StationBreakdownCardPr
                   ) : station.exceedsMaxWeight ? (
                     <StatusIndicator
                       variant="caution"
-                      label={`Exceeds ${station.maxWeight} ${profile.units.weight}`}
+                      label={`Exceeds ${fmt.formatWeight(station.maxWeight)}`}
                     />
                   ) : (
                     <StatusIndicator
                       variant="success"
-                      label={`Within ${station.maxWeight} ${profile.units.weight}`}
+                      label={`Within ${fmt.formatWeight(station.maxWeight)}`}
                     />
                   )}
                 </td>

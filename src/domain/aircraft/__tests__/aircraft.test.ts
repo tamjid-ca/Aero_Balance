@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   AircraftProfileSchema,
   IMPERIAL_UNITS,
+  METRIC_UNITS,
   computeEnvelopePolygonArea,
   createBlankUserProfileTemplate,
   createDemoAircraftProfile,
@@ -223,5 +224,52 @@ describe("aircraft domain schemas and fictional demo profile", () => {
       ];
     }
     expect(AircraftProfileSchema.safeParse(collinear).success).toBe(false);
+  });
+
+  it("supports native metric (kg/mm/kg-mm) profiles and rejects mixed unit tuples", () => {
+    const metricProfile: AircraftProfile = {
+      ...makeValidUserDocumentedProfile(),
+      id: "metric-trainer-1",
+      units: METRIC_UNITS,
+      datumDescription: "Reference datum at firewall (0 mm).",
+      emptyWeight: 650,
+      emptyArm: 980,
+      weightLimits: {
+        maxTakeoffWeight: 1050,
+      },
+      stations: [
+        {
+          id: "front-row",
+          name: "Pilot & Co-Pilot",
+          category: "seat",
+          arm: 950,
+        },
+      ],
+      cgEnvelopes: [
+        {
+          id: "normal",
+          name: "Normal Envelope",
+          vertices: [
+            { cg: 890, weight: 650 },
+            { cg: 1120, weight: 650 },
+            { cg: 1120, weight: 1050 },
+            { cg: 940, weight: 1050 },
+          ],
+        },
+      ],
+    };
+
+    expect(AircraftProfileSchema.safeParse(metricProfile).success).toBe(true);
+
+    const mixedUnits = {
+      ...metricProfile,
+      units: {
+        system: "metric",
+        weight: "kg",
+        arm: "in",
+        moment: "kg-mm",
+      },
+    };
+    expect(AircraftProfileSchema.safeParse(mixedUnits).success).toBe(false);
   });
 });

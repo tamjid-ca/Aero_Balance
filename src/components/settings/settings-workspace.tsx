@@ -11,6 +11,7 @@ import {
   Trash2,
   Upload,
 } from "lucide-react";
+import { FieldHelpTooltip } from "@/components/common/field-help-tooltip";
 import { StatusIndicator } from "@/components/common/status-indicator";
 import { useAircraftProfiles } from "@/components/providers/aircraft-profile-provider";
 import { useLoadingState } from "@/components/providers/loading-state-provider";
@@ -35,7 +36,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  formatCgInPreference,
+  formatWeightInPreference,
+  resolveDisplayUnits,
+} from "@/domain/calculations";
+import type { UnitSystemPreference } from "@/persistence";
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) {
@@ -186,31 +194,70 @@ export function SettingsWorkspace() {
                 <Ruler aria-hidden="true" className="size-4 text-sky-700" />
                 Units &amp; Display Preferences
               </CardTitle>
-              <StatusIndicator variant="info" label="Imperial MVP" />
+              <StatusIndicator
+                variant="info"
+                label={
+                  settings.unitSystem === "metric_kg_mm"
+                    ? "Metric (kg / mm)"
+                    : "Imperial (lb / in)"
+                }
+              />
             </div>
             <CardDescription>
-              Measurement conventions and persisted UI behavior across AeroBalance
-              screens.
+              Global measurement conventions and decimal display precision synchronized
+              across all dashboards, tables, charts, and PDF reports.
             </CardDescription>
           </CardHeader>
 
           <CardContent className="space-y-4 pt-5">
-            <div className="rounded-lg border border-border/80 bg-muted/25 p-3.5 text-xs">
-              <p className="font-semibold text-foreground">
-                Active Measurement Standard: Imperial (lb / in / lb-in)
-              </p>
-              <p className="mt-1 leading-relaxed text-muted-foreground">
-                All calculations retain full IEEE-754 floating-point precision
-                internally and guard against mixed units. Metric units (kg / mm) are
-                planned post-MVP.
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1">
+                <Label htmlFor="settings-unit-system">
+                  Global Measurement Unit System
+                </Label>
+                <FieldHelpTooltip glossaryKey="unitSystem" />
+              </div>
+              <Select
+                value={settings.unitSystem}
+                onValueChange={(value) => {
+                  if (value === "imperial_lb_in" || value === "metric_kg_mm") {
+                    updateSettings({ unitSystem: value as UnitSystemPreference });
+                  }
+                }}
+              >
+                <SelectTrigger
+                  id="settings-unit-system"
+                  data-testid="settings-unit-system"
+                  className="w-full"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="imperial_lb_in">
+                    Imperial Standard (lb · in · lb-in)
+                  </SelectItem>
+                  <SelectItem value="metric_kg_mm">
+                    Metric SI Standard (kg · mm · kg-mm)
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs leading-relaxed text-muted-foreground">
+                Internal math always retains full IEEE-754 floating-point precision in
+                each profile&apos;s native unit system (
+                {resolveDisplayUnits(settings.unitSystem).weight},{" "}
+                {resolveDisplayUnits(settings.unitSystem).arm},{" "}
+                {resolveDisplayUnits(settings.unitSystem).moment}) without mixing units.
               </p>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="settings-weight-decimals">
-                  Weight Decimals (Reports)
-                </Label>
+                <div className="flex items-center gap-1">
+                  <Label htmlFor="settings-weight-decimals">
+                    Global Weight Decimals
+                  </Label>
+                  <FieldHelpTooltip glossaryKey="precision" />
+                </div>
                 <Select
                   value={String(settings.weightPrecisionDecimals)}
                   onValueChange={(value) => {
@@ -224,17 +271,29 @@ export function SettingsWorkspace() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="0">0 decimals (2,300 lb)</SelectItem>
-                    <SelectItem value="1">1 decimal (2,300.0 lb)</SelectItem>
-                    <SelectItem value="2">2 decimals (2,300.00 lb)</SelectItem>
+                    <SelectItem value="0">
+                      0 decimals (
+                      {formatWeightInPreference(2300, "lb", settings.unitSystem, 0)})
+                    </SelectItem>
+                    <SelectItem value="1">
+                      1 decimal (
+                      {formatWeightInPreference(2300, "lb", settings.unitSystem, 1)})
+                    </SelectItem>
+                    <SelectItem value="2">
+                      2 decimals (
+                      {formatWeightInPreference(2300, "lb", settings.unitSystem, 2)})
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="settings-cg-decimals">
-                  CG / Arm Decimals (Reports)
-                </Label>
+                <div className="flex items-center gap-1">
+                  <Label htmlFor="settings-cg-decimals">
+                    Global CG &amp; Arm Decimals
+                  </Label>
+                  <FieldHelpTooltip glossaryKey="precision" />
+                </div>
                 <Select
                   value={String(settings.cgPrecisionDecimals)}
                   onValueChange={(value) => {
@@ -248,9 +307,18 @@ export function SettingsWorkspace() {
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="1">1 decimal (42.6 in)</SelectItem>
-                    <SelectItem value="2">2 decimals (42.59 in)</SelectItem>
-                    <SelectItem value="3">3 decimals (42.587 in)</SelectItem>
+                    <SelectItem value="1">
+                      1 decimal (
+                      {formatCgInPreference(42.587, "in", settings.unitSystem, 1)})
+                    </SelectItem>
+                    <SelectItem value="2">
+                      2 decimals (
+                      {formatCgInPreference(42.587, "in", settings.unitSystem, 2)})
+                    </SelectItem>
+                    <SelectItem value="3">
+                      3 decimals (
+                      {formatCgInPreference(42.587, "in", settings.unitSystem, 3)})
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -377,7 +445,17 @@ export function SettingsWorkspace() {
                   ))}
                 </div>
               </div>
-            ) : null}
+            ) : (
+              <div className="space-y-2 rounded-lg border border-border p-3.5">
+                <div className="flex items-center justify-between">
+                  <Skeleton className="h-4 w-40" />
+                  <Skeleton className="h-4 w-16" />
+                </div>
+                <Skeleton className="h-6 w-full" />
+                <Skeleton className="h-6 w-full" />
+                <Skeleton className="h-6 w-3/4" />
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <Button

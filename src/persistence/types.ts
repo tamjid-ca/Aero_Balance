@@ -11,7 +11,7 @@ export const STORAGE_KEYS = {
   settings: "aerobalance.v1.settings",
 } as const;
 
-export type UnitSystemPreference = "imperial_lb_in";
+export type UnitSystemPreference = "imperial_lb_in" | "metric_kg_mm";
 
 export interface SimulatorSettings {
   unitSystem: UnitSystemPreference;

@@ -1,4 +1,4 @@
-import type { MeasurementUnits } from "@/domain/aircraft";
+import type { MeasurementUnits, MomentUnit } from "@/domain/aircraft";
 import type {
   LoadingItem,
   SupportedOrFutureArmUnit,
@@ -6,29 +6,45 @@ import type {
 } from "@/domain/loading";
 import type { CalculationIssue } from "./types";
 
-/** Exact International Avoirdupois Pound to Kilogram factor. */
+/** Exact international avoirdupois pound to kilogram conversion factor. */
 export const POUNDS_TO_KILOGRAMS = 0.45359237;
 
-/** Exact International Inch to Millimeter factor. */
+/** Exact international inch to millimeter conversion factor. */
 export const INCHES_TO_MILLIMETERS = 25.4;
 
+/** Exact composite moment conversion factor (lb-in to kg-mm). */
+export const POUND_INCHES_TO_KILOGRAM_MILLIMETERS =
+  POUNDS_TO_KILOGRAMS * INCHES_TO_MILLIMETERS;
+
 export function normalizeSignedZero(value: number): number {
-  return value === 0 ? 0 : value;
+  return Object.is(value, -0) ? 0 : value;
 }
 
 export function validateMeasurementUnits(
   units: MeasurementUnits
 ): CalculationIssue | null {
-  if (
-    units.system !== "imperial" ||
-    units.weight !== "lb" ||
-    units.arm !== "in" ||
-    units.moment !== "lb-in"
-  ) {
+  const raw = units as {
+    weight?: unknown;
+    arm?: unknown;
+    moment?: unknown;
+    system?: unknown;
+  };
+  const isImperial =
+    raw.system === "imperial" &&
+    raw.weight === "lb" &&
+    raw.arm === "in" &&
+    raw.moment === "lb-in";
+  const isMetric =
+    raw.system === "metric" &&
+    raw.weight === "kg" &&
+    raw.arm === "mm" &&
+    raw.moment === "kg-mm";
+
+  if (!isImperial && !isMetric) {
     return {
       code: "unit_mismatch",
       field: "units",
-      message: `Unsupported or inconsistent measurement unit configuration (${String(units.weight)} / ${String(units.arm)} / ${String(units.moment)}). MVP requires lb, in, and lb-in.`,
+      message: `Unsupported or inconsistent measurement unit configuration (${String(raw.weight)} / ${String(raw.arm)} / ${String(raw.moment)}). Supported coherent systems are lb/in/lb-in (imperial) and kg/mm/kg-mm (metric).`,
     };
   }
   return null;
@@ -86,5 +102,23 @@ export function convertArm(
   }
   const converted =
     from === "in" ? value * INCHES_TO_MILLIMETERS : value / INCHES_TO_MILLIMETERS;
+  return Number.isFinite(converted) ? normalizeSignedZero(converted) : null;
+}
+
+export function convertMoment(
+  value: number,
+  from: MomentUnit,
+  to: MomentUnit
+): number | null {
+  if (!Number.isFinite(value)) {
+    return null;
+  }
+  if (from === to) {
+    return normalizeSignedZero(value);
+  }
+  const converted =
+    from === "lb-in"
+      ? value * POUND_INCHES_TO_KILOGRAM_MILLIMETERS
+      : value / POUND_INCHES_TO_KILOGRAM_MILLIMETERS;
   return Number.isFinite(converted) ? normalizeSignedZero(converted) : null;
 }

@@ -17,6 +17,7 @@ import {
 import { StatusIndicator } from "@/components/common/status-indicator";
 import { useAircraftProfiles } from "@/components/providers/aircraft-profile-provider";
 import { useScenarios } from "@/components/providers/scenario-provider";
+import { useDisplayPreferences } from "@/components/providers/settings-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,7 +38,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { FICTIONAL_DEMO_BADGE_TEXT } from "@/domain/aircraft";
-import { formatCg, formatWeight } from "@/domain/calculations";
+import { formatCgInPreference, formatWeightInPreference } from "@/domain/calculations";
 import { getCgEnvelopeBadge, getWeightLimitsBadge } from "./scenario-badges";
 import { ScenarioComparisonView } from "./scenario-comparison-view";
 import { ScenarioEditorCard } from "./scenario-editor-card";
@@ -71,6 +72,8 @@ export function ScenarioWorkspace() {
 
   const [showAllProfiles, setShowAllProfiles] = React.useState(false);
   const [appliedFeedbackId, setAppliedFeedbackId] = React.useState<string | null>(null);
+  const { unitSystem, weightPrecisionDecimals, cgPrecisionDecimals } =
+    useDisplayPreferences();
 
   if (!selectedProfile) {
     return (
@@ -296,7 +299,7 @@ export function ScenarioWorkspace() {
                         <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border/50 py-2">
                           <div className="font-mono text-xs text-foreground tabular-nums">
                             {calc?.status === "valid"
-                              ? `${formatWeight(calc.totalWeight, units.weight, 1)} · CG ${formatCg(calc.cg, units.arm, 2)}`
+                              ? `${formatWeightInPreference(calc.totalWeight, units.weight, unitSystem, weightPrecisionDecimals)} · CG ${formatCgInPreference(calc.cg, units.arm, unitSystem, cgPrecisionDecimals)}`
                               : snapshot?.profileFound
                                 ? "Invalid input"
                                 : "Profile unavailable"}

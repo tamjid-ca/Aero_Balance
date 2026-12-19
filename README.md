@@ -16,6 +16,8 @@ AeroBalance helps trainee pilots, flight instructors, aviation students, ground-
 - **Scenario Management & Comparison (`/scenarios`)**: Deeply isolated scenario creation, workbench capture, duplication, per-scenario editing, workbench restoration, and side-by-side deltas (`weight`, `moment`, `CG shift direction`, per-station diffs) with cross-profile datum guards.
 - **Local-First Persistence & Backup (`/settings`)**: Partitioned browser `localStorage` repository (`aerobalance.v1.*`) with Zod quarantine recovery, SSR-safe async client hydration, display decimal preferences, storage usage inspection, two-step storage clear, and JSON backup export/restore.
 - **Educational PDF Reports (`/reports`)**: Multi-page printable & downloadable letter-size PDF summaries (`jsPDF` + `jspdf-autotable`) containing itemized moments, native vector CG envelope plots, validation tables, source citations, fictional demo stamps, and mandatory safety footers.
+- **Full shadcn/ui Operations Shell & Quick Menus**: Collapsible full-height navigation `Sidebar`, mobile sheet drawer, topbar `DropdownMenu` switchers for live **Imperial (`lb / in`) <-> Metric (`kg / mm`)** units and global decimal precision, beginner-friendly plain-English **Glossary `Tooltip` / `HoverCard` explanations** on every key weight-and-balance variable, `Skeleton` loading states, and accessible calendar **`DatePicker`** controls (`react-day-picker` + `date-fns`) for POH revisions and report study dates.
+
 - **Educational Reference Guide (`/guide`)**: Core weight-and-balance formulas, terminology, and compliance principles.
 
 ## Mathematical Invariants
@@ -30,8 +32,8 @@ Calculated CG = Total Moment ÷ Total Weight   (valid only when Total Weight > 0
 ```
 
 - Internal IEEE-754 floating-point precision is preserved through Neumaier compensated summation (`neumaierSum`), with `-0` normalized before formatting.
-- Display rounding happens strictly in `src/domain/calculations/formatters.ts`.
-- Measurement units for MVP are standardized on **`lb`** (weight), **`in`** (arm), and **`lb-in`** (moment), with mixed-unit inputs rejected before computation.
+- Display rounding happens strictly in `src/domain/calculations/formatters.ts` and `display-units.ts`, honoring global Weight and CG precision preferences without mutating stored native values.
+- Supports coherent **Imperial (`lb` / `in` / `lb-in`)** and **Metric SI (`kg` / `mm` / `kg-mm`)** systems natively and dynamically at presentation time, with mixed-unit inputs rejected before computation.
 
 ## Tech Stack
 
@@ -102,7 +104,7 @@ All pages prerender as static/client App Router bundles cleanly with zero extern
 
 - [CONTEXT.md](CONTEXT.md) — Complete checkpoint history, architectural overview, and implementation inventory
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Module layout and core data flow
-- [docs/DECISIONS.md](docs/DECISIONS.md) — Architecture Decision Records (`ADR-001` through `ADR-010`)
+- [docs/DECISIONS.md](docs/DECISIONS.md) — Architecture Decision Records (`ADR-001` through `ADR-011`)
 - [docs/AVIATION_DATA_POLICY.md](docs/AVIATION_DATA_POLICY.md) — Aviation safety, source traceability, and fictional data policy
 - [docs/TESTING.md](docs/TESTING.md) — Multi-layer test matrix and browser checklist
-- [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) — Incremental development roadmap (Phases 0–10)
+- [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md) — Incremental development roadmap (Phases 0–12)

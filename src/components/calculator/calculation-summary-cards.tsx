@@ -1,6 +1,8 @@
 "use client";
 
 import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
+import { AviationHoverCard } from "@/components/common/aviation-hover-card";
+import { FieldHelpTooltip } from "@/components/common/field-help-tooltip";
 import { StatusIndicator } from "@/components/common/status-indicator";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -11,12 +13,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import type { AircraftProfile } from "@/domain/aircraft";
-import {
-  formatCg,
-  formatMoment,
-  formatWeight,
-  type WeightAndBalanceResult,
-} from "@/domain/calculations";
+import type { WeightAndBalanceResult } from "@/domain/calculations";
+import { useUnitFormatters } from "@/hooks/use-unit-formatters";
+import type { AviationGlossaryKey } from "@/lib/aviation-glossary";
 
 interface CalculationSummaryCardsProps {
   profile: AircraftProfile;
@@ -28,38 +27,44 @@ export function CalculationSummaryCards({
   result,
 }: CalculationSummaryCardsProps) {
   const isValid = result?.status === "valid";
-  const weightUnit = profile.units.weight;
-  const armUnit = profile.units.arm;
-  const momentUnit = profile.units.moment;
+  const fmt = useUnitFormatters(profile.units);
+  const weightUnit = fmt.weightUnit;
+  const armUnit = fmt.armUnit;
+  const momentUnit = fmt.momentUnit;
   const maxTakeoff = profile.weightLimits.maxTakeoffWeight;
 
-  const cards = [
+  const cards: {
+    id: string;
+    label: string;
+    glossaryKey: AviationGlossaryKey;
+    value: string;
+    caption: string;
+  }[] = [
     {
       id: "calc-total-weight",
       label: "Total Loaded Weight",
-      value: isValid
-        ? formatWeight(result.totalWeight, weightUnit, 1)
-        : `— ${weightUnit}`,
+      glossaryKey: "weight",
+      value: isValid ? fmt.formatWeight(result.totalWeight) : `— ${weightUnit}`,
       caption:
         isValid && result.emptyWeight !== null && result.additionalWeight !== null
-          ? `Empty ${formatWeight(result.emptyWeight, weightUnit, 1)} + Loads ${formatWeight(result.additionalWeight, weightUnit, 1)}`
+          ? `Empty ${fmt.formatWeight(result.emptyWeight)} + Loads ${fmt.formatWeight(result.additionalWeight)}`
           : "Resolve input errors to compute total weight",
     },
     {
       id: "calc-total-moment",
       label: "Total Moment",
-      value: isValid
-        ? formatMoment(result.totalMoment, momentUnit, 0)
-        : `— ${momentUnit}`,
+      glossaryKey: "moment",
+      value: isValid ? fmt.formatMoment(result.totalMoment) : `— ${momentUnit}`,
       caption:
         isValid && result.emptyMoment !== null && result.additionalMoment !== null
-          ? `Empty ${formatMoment(result.emptyMoment, momentUnit, 0)} + Loads ${formatMoment(result.additionalMoment, momentUnit, 0)}`
+          ? `Empty ${fmt.formatMoment(result.emptyMoment)} + Loads ${fmt.formatMoment(result.additionalMoment)}`
           : "Moment = Weight × Arm",
     },
     {
       id: "calc-cg",
       label: "Calculated CG",
-      value: isValid ? formatCg(result.cg, armUnit, 2) : `— ${armUnit}`,
+      glossaryKey: "cg",
+      value: isValid ? fmt.formatCg(result.cg) : `— ${armUnit}`,
       caption: isValid
         ? "Total Moment ÷ Total Weight (full internal precision)"
         : "Requires valid inputs and Total Weight > 0",
@@ -67,13 +72,12 @@ export function CalculationSummaryCards({
     {
       id: "calc-zfw",
       label: "Zero-Fuel Weight & CG",
-      value: isValid
-        ? formatWeight(result.zeroFuelWeight, weightUnit, 1)
-        : `— ${weightUnit}`,
+      glossaryKey: "zeroFuelWeight",
+      value: isValid ? fmt.formatWeight(result.zeroFuelWeight) : `— ${weightUnit}`,
       caption: isValid
-        ? `Fuel ${formatWeight(result.fuelWeight, weightUnit, 1)} · ZFW CG ${formatCg(result.zeroFuelCg, armUnit, 2)}`
+        ? `Fuel ${fmt.formatWeight(result.fuelWeight)} · ZFW CG ${fmt.formatCg(result.zeroFuelCg)}`
         : maxTakeoff !== undefined
-          ? `Profile Max TO: ${formatWeight(maxTakeoff, weightUnit, 0)}`
+          ? `Profile Max TO: ${fmt.formatWeight(maxTakeoff)}`
           : "Fuel excluded from zero-fuel subtotal",
     },
   ];
@@ -119,8 +123,13 @@ export function CalculationSummaryCards({
         {cards.map((card) => (
           <Card key={card.id} className="border-border bg-card shadow-xs">
             <CardHeader className="pb-2">
-              <CardDescription className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                {card.label}
+              <CardDescription className="flex items-center justify-between gap-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                <AviationHoverCard glossaryKey={card.glossaryKey}>
+                  <span className="cursor-help underline decoration-dotted underline-offset-4">
+                    {card.label}
+                  </span>
+                </AviationHoverCard>
+                <FieldHelpTooltip glossaryKey={card.glossaryKey} />
               </CardDescription>
               <CardTitle
                 data-testid={card.id}

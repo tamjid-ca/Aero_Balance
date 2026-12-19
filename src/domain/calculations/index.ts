@@ -11,8 +11,10 @@ export type {
 export {
   INCHES_TO_MILLIMETERS,
   POUNDS_TO_KILOGRAMS,
+  POUND_INCHES_TO_KILOGRAM_MILLIMETERS,
   checkLoadingItemUnitCompatibility,
   convertArm,
+  convertMoment,
   convertWeight,
   normalizeSignedZero,
   validateMeasurementUnits,
@@ -31,3 +33,20 @@ export {
   formatSignedDelta,
   formatWeight,
 } from "./formatters";
+export {
+  convertArmForDisplay,
+  convertInputArmToNative,
+  convertInputMomentToNative,
+  convertInputWeightToNative,
+  convertMomentForDisplay,
+  convertWeightForDisplay,
+  formatArmInPreference,
+  formatCgInPreference,
+  formatMomentInPreference,
+  formatSignedCgDeltaInPreference,
+  formatSignedMomentDeltaInPreference,
+  formatSignedWeightDeltaInPreference,
+  formatWeightInPreference,
+  resolveDisplayUnits,
+  type DisplayUnitPreference,
+} from "./display-units";

@@ -1,6 +1,7 @@
 "use client";
 
 import { AlertTriangle, CheckCircle2, Info, XCircle } from "lucide-react";
+import { FieldHelpTooltip } from "@/components/common/field-help-tooltip";
 import {
   StatusIndicator,
   type StatusVariant,
@@ -13,8 +14,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FICTIONAL_DEMO_BADGE_TEXT, type AircraftProfile } from "@/domain/aircraft";
-import { formatWeight } from "@/domain/calculations";
 import type { LoadingEvaluationResult } from "@/domain/envelope";
+import { useUnitFormatters } from "@/hooks/use-unit-formatters";
 
 interface EvaluationDiagnosticsProps {
   profile: AircraftProfile;
@@ -120,6 +121,7 @@ export function EvaluationDiagnostics({
   evaluation,
   compact = false,
 }: EvaluationDiagnosticsProps) {
+  const fmt = useUnitFormatters(profile.units);
   const calcBadge = mapCalcStateBadge(evaluation.calculationState);
   const weightBadge = mapWeightLimitsBadge(evaluation.weightLimitsState);
   const envBadge = mapEnvelopeBadge(evaluation.cgEnvelopeState);
@@ -197,7 +199,7 @@ export function EvaluationDiagnostics({
         <Card className="border-border bg-card shadow-xs">
           <CardHeader className="border-b border-border/60 pb-3">
             <CardTitle className="text-base font-semibold">
-              Aircraft Weight Limit Checks ({profile.units.weight})
+              Aircraft Weight Limit Checks ({fmt.weightUnit})
             </CardTitle>
             <CardDescription>
               Evaluated independently of polygonal CG containment.
@@ -208,7 +210,7 @@ export function EvaluationDiagnostics({
               <thead>
                 <tr className="border-b border-border text-xs font-semibold tracking-wider text-muted-foreground uppercase">
                   <th className="py-2 pr-4">Limit</th>
-                  <th className="py-2 pr-4">Current ({profile.units.weight})</th>
+                  <th className="py-2 pr-4">Current ({fmt.weightUnit})</th>
                   <th className="py-2 pr-4">Configured Max</th>
                   <th className="py-2 pr-4">Margin</th>
                   <th className="py-2">Status</th>
@@ -218,17 +220,20 @@ export function EvaluationDiagnostics({
                 {configuredChecks.map((check) => (
                   <tr key={check.id}>
                     <td className="py-2.5 pr-4 font-medium text-foreground">
-                      {check.label}
+                      <span className="inline-flex items-center gap-1">
+                        {check.label}
+                        <FieldHelpTooltip glossaryKey="maxTakeoffWeight" />
+                      </span>
                     </td>
                     <td className="py-2.5 pr-4 font-mono tabular-nums">
-                      {formatWeight(check.actualWeight, undefined, 1)}
+                      {fmt.formatWeight(check.actualWeight, { includeUnit: false })}
                     </td>
                     <td className="py-2.5 pr-4 font-mono text-muted-foreground tabular-nums">
-                      {formatWeight(check.maxWeight, undefined, 1)}
+                      {fmt.formatWeight(check.maxWeight, { includeUnit: false })}
                     </td>
                     <td className="py-2.5 pr-4 font-mono tabular-nums">
                       {check.margin !== null
-                        ? `${check.margin >= 0 ? "+" : ""}${formatWeight(check.margin, undefined, 1)}`
+                        ? fmt.formatWeightDelta(check.margin, { includeUnit: false })
                         : "—"}
                     </td>
                     <td className="py-2.5">

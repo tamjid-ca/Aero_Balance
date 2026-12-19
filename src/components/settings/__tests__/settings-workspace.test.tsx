@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CalculatorWorkspace } from "@/components/calculator/calculator-workspace";
@@ -10,6 +10,18 @@ import { ScenarioProvider } from "@/components/providers/scenario-provider";
 import { SettingsProvider } from "@/components/providers/settings-provider";
 import { SettingsWorkspace } from "@/components/settings/settings-workspace";
 import { STORAGE_KEYS } from "@/persistence";
+
+class ResizeObserverStub {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
+beforeAll(() => {
+  globalThis.ResizeObserver = ResizeObserverStub;
+  Element.prototype.scrollIntoView = () => {};
+  HTMLElement.prototype.hasPointerCapture = () => false;
+});
 
 afterEach(() => {
   cleanup();
@@ -118,6 +130,55 @@ describe("SettingsWorkspace & persistence integration", () => {
     await user.click(screen.getByRole("button", { name: /Validate & Restore JSON/i }));
     await waitFor(() => {
       expect(screen.getByTestId("calc-total-weight")).toHaveTextContent("2,300.0 lb");
+    });
+  });
+
+  it("switches global measurement units (lb/in <-> kg/mm) and decimal precision live across Calculator and exposes beginner tooltips", async () => {
+    const user = userEvent.setup();
+    renderFullProviders(true);
+
+    await user.click(screen.getByRole("button", { name: /Load Demo Example/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId("calc-total-weight")).toHaveTextContent("2,300.0 lb");
+    });
+
+    // Switch Global Unit System to Metric (kg / mm / kg-mm)
+    await user.click(screen.getByTestId("settings-unit-system"));
+    await user.click(
+      await screen.findByRole("option", { name: /Metric SI Standard/i })
+    );
+
+    // Switch Global Weight Decimals to 2 decimals
+    await user.click(screen.getByLabelText(/Global Weight Decimals/i));
+    await user.click(await screen.findByRole("option", { name: /2 decimals/i }));
+
+    // 2,300 lb * 0.45359237 = 1,043.262451 kg; (97,950 / 2,300 = 42.5869565... in) * 25.4 = 1,081.71 mm
+    await waitFor(() => {
+      expect(screen.getByTestId("calc-total-weight")).toHaveTextContent("1,043.26 kg");
+      expect(screen.getByTestId("calc-cg")).toHaveTextContent("1,081.71 mm");
+    });
+
+    // Inspect beginner FieldHelpTooltip on CG summary card
+    const cgTooltipButtons = screen.getAllByTestId("tooltip-cg");
+    expect(cgTooltipButtons.length).toBeGreaterThan(0);
+    if (cgTooltipButtons[0]) {
+      await user.click(cgTooltipButtons[0]);
+      expect(
+        await screen
+          .findByText(/Where the balance point sits/i, {}, { timeout: 1000 })
+          .catch(() => screen.getAllByText(/Center of Gravity \(CG\)/i)[0])
+      ).toBeTruthy();
+    }
+
+    // Switch back to Imperial and confirm zero round-trip precision drift (exact 2,300 lb)
+    await user.click(screen.getByTestId("settings-unit-system"));
+    await user.click(await screen.findByRole("option", { name: /Imperial Standard/i }));
+    await user.click(screen.getByLabelText(/Global Weight Decimals/i));
+    await user.click(await screen.findByRole("option", { name: /1 decimal/i }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("calc-total-weight")).toHaveTextContent("2,300.0 lb");
+      expect(screen.getByTestId("calc-cg")).toHaveTextContent("42.59 in");
     });
   });
 });

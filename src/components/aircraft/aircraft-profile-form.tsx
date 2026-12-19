@@ -12,6 +12,8 @@ import {
   type UseFormRegister,
 } from "react-hook-form";
 import { AlertCircle, FlaskConical, Plus, Save, Trash2, X } from "lucide-react";
+import { DatePicker } from "@/components/common/date-picker";
+import { FieldHelpTooltip } from "@/components/common/field-help-tooltip";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -34,6 +36,8 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   AIRCRAFT_CATEGORY_LABELS,
   AircraftProfileSchema,
+  IMPERIAL_UNITS,
+  METRIC_UNITS,
   STATION_CATEGORY_LABELS,
   type AircraftProfile,
 } from "@/domain/aircraft";
@@ -51,12 +55,14 @@ function EnvelopeCardEditor({
   control,
   register,
   errors,
+  units,
   onRemoveEnvelope,
 }: {
   envelopeIndex: number;
   control: Control<AircraftProfile>;
   register: UseFormRegister<AircraftProfile>;
   errors: FieldErrors<AircraftProfile>;
+  units: AircraftProfile["units"];
   onRemoveEnvelope: () => void;
 }) {
   const {
@@ -128,8 +134,9 @@ function EnvelopeCardEditor({
 
       <div className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-            Ordered Polygon Vertices (CG in, Weight lb)
+          <span className="inline-flex items-center gap-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+            Ordered Polygon Vertices (CG {units.arm}, Weight {units.weight})
+            <FieldHelpTooltip glossaryKey="cgEnvelope" />
           </span>
           <Button
             type="button"
@@ -167,7 +174,7 @@ function EnvelopeCardEditor({
                     htmlFor={`env-${envelopeIndex}-v-${vertexIndex}-cg`}
                     className="text-xs"
                   >
-                    Vertex {vertexIndex + 1} CG (in)
+                    Vertex {vertexIndex + 1} CG ({units.arm})
                   </Label>
                   <Controller
                     control={control}
@@ -192,7 +199,7 @@ function EnvelopeCardEditor({
                     htmlFor={`env-${envelopeIndex}-v-${vertexIndex}-wt`}
                     className="text-xs"
                   >
-                    Vertex {vertexIndex + 1} Weight (lb)
+                    Vertex {vertexIndex + 1} Weight ({units.weight})
                   </Label>
                   <Controller
                     control={control}
@@ -273,6 +280,7 @@ export function AircraftProfileForm({
   const dataClassification = useWatch({ control, name: "dataClassification" });
   const validationStatus = useWatch({ control, name: "validationStatus" });
   const emptyInputMode = useWatch({ control, name: "emptyInputMode" });
+  const watchedUnits = useWatch({ control, name: "units" }) ?? IMPERIAL_UNITS;
   const watchedWeightLimits = useWatch({ control, name: "weightLimits" });
   const watchedStations = useWatch({ control, name: "stations" });
   const watchedEnvelopes = useWatch({ control, name: "cgEnvelopes" });
@@ -569,19 +577,51 @@ export function AircraftProfileForm({
             )}
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="profile-datum">Datum Description (in)</Label>
-            <Input
-              id="profile-datum"
-              {...register("datumDescription")}
-              aria-invalid={Boolean(errors.datumDescription)}
-              placeholder="e.g. 0.0 in at firewall (negative = forward, positive = aft)"
-            />
-            {errors.datumDescription ? (
-              <p className="text-xs text-destructive">
-                {errors.datumDescription.message}
-              </p>
-            ) : null}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1">
+                <Label htmlFor="profile-units">Profile Native Unit System</Label>
+                <FieldHelpTooltip glossaryKey="unitSystem" />
+              </div>
+              <Select
+                value={watchedUnits.system}
+                onValueChange={(value) => {
+                  setValue(
+                    "units",
+                    value === "metric" ? METRIC_UNITS : IMPERIAL_UNITS,
+                    { shouldValidate: true }
+                  );
+                }}
+              >
+                <SelectTrigger id="profile-units" className="w-full">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="imperial">Imperial (lb · in · lb-in)</SelectItem>
+                  <SelectItem value="metric">Metric SI (kg · mm · kg-mm)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1">
+                <Label htmlFor="profile-datum">
+                  Datum Description ({watchedUnits.arm})
+                </Label>
+                <FieldHelpTooltip glossaryKey="datum" />
+              </div>
+              <Input
+                id="profile-datum"
+                {...register("datumDescription")}
+                aria-invalid={Boolean(errors.datumDescription)}
+                placeholder={`e.g. 0.0 ${watchedUnits.arm} at firewall (negative = forward, positive = aft)`}
+              />
+              {errors.datumDescription ? (
+                <p className="text-xs text-destructive">
+                  {errors.datumDescription.message}
+                </p>
+              ) : null}
+            </div>
           </div>
 
           {dataClassification === "demonstration" ? (
@@ -645,13 +685,30 @@ export function AircraftProfileForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="src-rev">Revision or Publication Date</Label>
-              <Input
-                id="src-rev"
-                {...register("sourceReference.revisionOrDate")}
-                aria-invalid={Boolean(errors.sourceReference?.revisionOrDate)}
-                placeholder="e.g. Rev 3 (2024-05-01)"
-              />
+              <div className="flex items-center gap-1">
+                <Label htmlFor="src-rev">Revision or Publication Date</Label>
+                <FieldHelpTooltip glossaryKey="sourceReference" />
+              </div>
+              <div className="grid gap-2 sm:grid-cols-[1fr_180px]">
+                <Input
+                  id="src-rev"
+                  {...register("sourceReference.revisionOrDate")}
+                  aria-invalid={Boolean(errors.sourceReference?.revisionOrDate)}
+                  placeholder="e.g. Rev 3 (2024-05-01)"
+                />
+                <Controller
+                  control={control}
+                  name="sourceReference.revisionOrDate"
+                  render={({ field }) => (
+                    <DatePicker
+                      value={field.value}
+                      onChange={field.onChange}
+                      placeholder="Pick date"
+                      aria-label="Pick source revision or publication date"
+                    />
+                  )}
+                />
+              </div>
               {errors.sourceReference?.revisionOrDate ? (
                 <p className="text-xs text-destructive">
                   {errors.sourceReference.revisionOrDate.message}
@@ -716,7 +773,12 @@ export function AircraftProfileForm({
         <CardContent className="space-y-5 pt-5">
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="empty-weight">Basic Empty Weight (lb)</Label>
+              <div className="flex items-center gap-1">
+                <Label htmlFor="empty-weight">
+                  Basic Empty Weight ({watchedUnits.weight})
+                </Label>
+                <FieldHelpTooltip glossaryKey="emptyWeight" />
+              </div>
               <Controller
                 control={control}
                 name="emptyWeight"
@@ -745,15 +807,20 @@ export function AircraftProfileForm({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="arm">Empty Arm (in)</SelectItem>
-                  <SelectItem value="moment">Empty Moment (lb-in)</SelectItem>
+                  <SelectItem value="arm">Empty Arm ({watchedUnits.arm})</SelectItem>
+                  <SelectItem value="moment">
+                    Empty Moment ({watchedUnits.moment})
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
 
             {emptyInputMode === "arm" ? (
               <div className="space-y-1.5">
-                <Label htmlFor="empty-arm">Empty Arm (in)</Label>
+                <div className="flex items-center gap-1">
+                  <Label htmlFor="empty-arm">Empty Arm ({watchedUnits.arm})</Label>
+                  <FieldHelpTooltip glossaryKey="emptyArm" />
+                </div>
                 <Controller
                   control={control}
                   name="emptyArm"
@@ -773,7 +840,12 @@ export function AircraftProfileForm({
               </div>
             ) : (
               <div className="space-y-1.5">
-                <Label htmlFor="empty-moment">Empty Moment (lb-in)</Label>
+                <div className="flex items-center gap-1">
+                  <Label htmlFor="empty-moment">
+                    Empty Moment ({watchedUnits.moment})
+                  </Label>
+                  <FieldHelpTooltip glossaryKey="emptyMoment" />
+                </div>
                 <Controller
                   control={control}
                   name="emptyMoment"
@@ -798,7 +870,12 @@ export function AircraftProfileForm({
 
           <div className="grid gap-4 border-t border-border/60 pt-4 sm:grid-cols-2 lg:grid-cols-4">
             <div className="space-y-1.5">
-              <Label htmlFor="limit-ramp">Max Ramp Weight (lb)</Label>
+              <div className="flex items-center gap-1">
+                <Label htmlFor="limit-ramp">
+                  Max Ramp Weight ({watchedUnits.weight})
+                </Label>
+                <FieldHelpTooltip glossaryKey="maxRampWeight" />
+              </div>
               <Controller
                 control={control}
                 name="weightLimits.maxRampWeight"
@@ -822,7 +899,12 @@ export function AircraftProfileForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="limit-to">Max Takeoff Weight (lb)</Label>
+              <div className="flex items-center gap-1">
+                <Label htmlFor="limit-to">
+                  Max Takeoff Weight ({watchedUnits.weight})
+                </Label>
+                <FieldHelpTooltip glossaryKey="maxTakeoffWeight" />
+              </div>
               <Controller
                 control={control}
                 name="weightLimits.maxTakeoffWeight"
@@ -846,7 +928,12 @@ export function AircraftProfileForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="limit-ldg">Max Landing Weight (lb)</Label>
+              <div className="flex items-center gap-1">
+                <Label htmlFor="limit-ldg">
+                  Max Landing Weight ({watchedUnits.weight})
+                </Label>
+                <FieldHelpTooltip glossaryKey="maxLandingWeight" />
+              </div>
               <Controller
                 control={control}
                 name="weightLimits.maxLandingWeight"
@@ -870,7 +957,12 @@ export function AircraftProfileForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="limit-zfw">Max Zero-Fuel Weight (lb)</Label>
+              <div className="flex items-center gap-1">
+                <Label htmlFor="limit-zfw">
+                  Max Zero-Fuel Weight ({watchedUnits.weight})
+                </Label>
+                <FieldHelpTooltip glossaryKey="maxZeroFuelWeight" />
+              </div>
               <Controller
                 control={control}
                 name="weightLimits.maxZeroFuelWeight"
@@ -1009,7 +1101,12 @@ export function AircraftProfileForm({
                   </div>
 
                   <div className="space-y-1">
-                    <Label htmlFor={`st-arm-${index}`}>Arm (in)</Label>
+                    <div className="flex items-center gap-1">
+                      <Label htmlFor={`st-arm-${index}`}>
+                        Arm ({watchedUnits.arm})
+                      </Label>
+                      <FieldHelpTooltip glossaryKey="arm" />
+                    </div>
                     <Controller
                       control={control}
                       name={`stations.${index}.arm`}
@@ -1031,7 +1128,12 @@ export function AircraftProfileForm({
 
                 <div className="grid gap-3 sm:grid-cols-3">
                   <div className="space-y-1">
-                    <Label htmlFor={`st-max-${index}`}>Max Weight (lb, Optional)</Label>
+                    <div className="flex items-center gap-1">
+                      <Label htmlFor={`st-max-${index}`}>
+                        Max Weight ({watchedUnits.weight}, Optional)
+                      </Label>
+                      <FieldHelpTooltip glossaryKey="stationMaxWeight" />
+                    </div>
                     <Controller
                       control={control}
                       name={`stations.${index}.maxWeight`}
@@ -1121,6 +1223,7 @@ export function AircraftProfileForm({
                 control={control}
                 register={register}
                 errors={errors}
+                units={watchedUnits}
                 onRemoveEnvelope={() => removeEnvelope(index)}
               />
             ))

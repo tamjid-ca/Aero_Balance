@@ -3,6 +3,7 @@
 import * as React from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { DecimalInput } from "@/components/common/decimal-input";
+import { FieldHelpTooltip } from "@/components/common/field-help-tooltip";
 import { StatusIndicator } from "@/components/common/status-indicator";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,12 +28,9 @@ import {
   type AircraftProfile,
   type StationCategory,
 } from "@/domain/aircraft";
-import {
-  formatArm,
-  formatMoment,
-  type WeightAndBalanceResult,
-} from "@/domain/calculations";
+import type { WeightAndBalanceResult } from "@/domain/calculations";
 import type { LoadingItem } from "@/domain/loading";
+import { useUnitFormatters } from "@/hooks/use-unit-formatters";
 
 interface LoadingItemsEditorProps {
   profile: AircraftProfile;
@@ -55,6 +53,7 @@ export function LoadingItemsEditor({
   onRemoveItem,
   onToggleItem,
 }: LoadingItemsEditorProps) {
+  const fmt = useUnitFormatters(profile.units);
   const defaultStation = profile.stations[0];
   const [newCategory, setNewCategory] = React.useState<StationCategory>("seat");
   const [newStationId, setNewStationId] = React.useState<string>(
@@ -288,7 +287,7 @@ export function LoadingItemsEditor({
                         <SelectContent>
                           {profile.stations.map((station) => (
                             <SelectItem key={station.id} value={station.id}>
-                              {station.name} ({station.arm} {profile.units.arm})
+                              {station.name} ({fmt.formatArm(station.arm)})
                             </SelectItem>
                           ))}
                           {item.stationId !== null && !linkedStation ? (
@@ -305,17 +304,20 @@ export function LoadingItemsEditor({
 
                     {/* Arm (Locked to Station or Editable Custom) */}
                     <div className="space-y-1">
-                      <Label htmlFor={`item-arm-${item.id}`} className="text-xs">
-                        Arm ({profile.units.arm})
-                      </Label>
+                      <div className="flex items-center gap-1">
+                        <Label htmlFor={`item-arm-${item.id}`} className="text-xs">
+                          Arm ({fmt.armUnit})
+                        </Label>
+                        <FieldHelpTooltip glossaryKey="arm" />
+                      </div>
                       {item.stationId === null ? (
                         <DecimalInput
                           id={`item-arm-${item.id}`}
-                          value={item.customArm}
+                          value={fmt.toInputArm(item.customArm)}
                           aria-invalid={Boolean(armIssue)}
                           onValueChange={(val) =>
                             onUpdateItem(item.id, {
-                              customArm: val ?? Number.NaN,
+                              customArm: fmt.fromInputArm(val) ?? Number.NaN,
                             })
                           }
                         />
@@ -325,7 +327,7 @@ export function LoadingItemsEditor({
                           className="flex h-8 items-center rounded-lg border border-border/80 bg-muted/40 px-2.5 font-mono text-sm text-muted-foreground tabular-nums"
                         >
                           {linkedStation
-                            ? formatArm(linkedStation.arm, undefined, 2)
+                            ? fmt.formatArm(linkedStation.arm, { includeUnit: false })
                             : "—"}
                         </div>
                       )}
@@ -333,16 +335,19 @@ export function LoadingItemsEditor({
 
                     {/* Weight */}
                     <div className="space-y-1">
-                      <Label htmlFor={`item-weight-${item.id}`} className="text-xs">
-                        Weight ({profile.units.weight})
-                      </Label>
+                      <div className="flex items-center gap-1">
+                        <Label htmlFor={`item-weight-${item.id}`} className="text-xs">
+                          Weight ({fmt.weightUnit})
+                        </Label>
+                        <FieldHelpTooltip glossaryKey="weight" />
+                      </div>
                       <DecimalInput
                         id={`item-weight-${item.id}`}
-                        value={item.weight}
+                        value={fmt.toInputWeight(item.weight)}
                         aria-invalid={Boolean(weightIssue)}
                         onValueChange={(val) =>
                           onUpdateItem(item.id, {
-                            weight: val ?? Number.NaN,
+                            weight: fmt.fromInputWeight(val) ?? Number.NaN,
                           })
                         }
                       />
@@ -350,8 +355,9 @@ export function LoadingItemsEditor({
 
                     {/* Calculated Moment */}
                     <div className="space-y-1">
-                      <span className="block text-xs font-medium text-muted-foreground">
-                        Moment ({profile.units.moment})
+                      <span className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                        Moment ({fmt.momentUnit}){" "}
+                        <FieldHelpTooltip glossaryKey="moment" />
                       </span>
                       <div
                         data-testid={`item-moment-${index}`}
@@ -360,7 +366,9 @@ export function LoadingItemsEditor({
                         {!item.enabled
                           ? "Excluded"
                           : itemResult
-                            ? formatMoment(itemResult.moment, undefined, 0)
+                            ? fmt.formatMoment(itemResult.moment, {
+                                includeUnit: false,
+                              })
                             : "—"}
                       </div>
                     </div>
@@ -393,12 +401,12 @@ export function LoadingItemsEditor({
                   ) : linkedStation?.maxWeight !== undefined && item.enabled ? (
                     <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       <span>
-                        Station limit: {linkedStation.maxWeight} {profile.units.weight}
+                        Station limit: {fmt.formatWeight(linkedStation.maxWeight)}
                       </span>
                       {itemResult?.exceedsItemStationLimit ? (
                         <StatusIndicator
                           variant="caution"
-                          label={`Exceeds ${linkedStation.maxWeight} ${profile.units.weight} limit`}
+                          label={`Exceeds ${fmt.formatWeight(linkedStation.maxWeight)} limit`}
                         />
                       ) : null}
                     </div>
@@ -442,7 +450,7 @@ export function LoadingItemsEditor({
               <SelectContent>
                 {profile.stations.map((station) => (
                   <SelectItem key={station.id} value={station.id}>
-                    {station.name} ({station.arm} {profile.units.arm})
+                    {station.name} ({fmt.formatArm(station.arm)})
                   </SelectItem>
                 ))}
                 <SelectItem value={CUSTOM_STATION_VALUE}>

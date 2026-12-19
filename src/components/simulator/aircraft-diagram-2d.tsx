@@ -3,14 +3,10 @@
 import * as React from "react";
 import { GripVertical, MoveRight } from "lucide-react";
 import type { AircraftProfile, StationCategory } from "@/domain/aircraft";
-import {
-  formatArm,
-  formatCg,
-  formatWeight,
-  type WeightAndBalanceResult,
-} from "@/domain/calculations";
+import type { WeightAndBalanceResult } from "@/domain/calculations";
 import type { LoadingEvaluationResult } from "@/domain/envelope";
 import type { LoadingItem } from "@/domain/loading";
+import { useUnitFormatters } from "@/hooks/use-unit-formatters";
 import { cn } from "@/lib/utils";
 import {
   FUSELAGE_CENTER_Y,
@@ -85,6 +81,7 @@ export function AircraftDiagram2D({
   onMoveItemToStation,
   onDropNewItemOnStation,
 }: AircraftDiagram2DProps) {
+  const fmt = useUnitFormatters(profile.units);
   const [dragOverStationId, setDragOverStationId] = React.useState<string | null>(null);
   const [quickDropWeight, setQuickDropWeight] = React.useState<number>(50);
 
@@ -178,7 +175,7 @@ export function AircraftDiagram2D({
               htmlFor="sim-quick-drop-weight"
               className="text-xs whitespace-nowrap text-muted-foreground"
             >
-              New Token Wt ({profile.units.weight}):
+              New Token Wt ({fmt.weightUnit}):
             </label>
             <input
               id="sim-quick-drop-weight"
@@ -209,15 +206,15 @@ export function AircraftDiagram2D({
                   kind: "new-template",
                   category: token.category,
                   label: `${token.label} Drop`,
-                  weight: quickDropWeight,
+                  weight: fmt.fromInputWeight(quickDropWeight) ?? quickDropWeight,
                 })
               }
               className="inline-flex cursor-grab items-center gap-1.5 rounded-full border border-sky-300 bg-sky-50 px-3 py-1 text-xs font-medium text-sky-950 shadow-2xs active:cursor-grabbing"
-              title={`Drag onto any aircraft station to add ${quickDropWeight} ${profile.units.weight}`}
+              title={`Drag onto any aircraft station to add ${quickDropWeight} ${fmt.weightUnit}`}
             >
               <GripVertical aria-hidden="true" className="size-3 text-sky-700" />
               <span>
-                + {token.label} ({quickDropWeight} {profile.units.weight})
+                + {token.label} ({quickDropWeight} {fmt.weightUnit})
               </span>
             </div>
           ))}
@@ -256,14 +253,14 @@ export function AircraftDiagram2D({
                   />
                   <span className="font-medium">{item.label}</span>
                   <span className="font-mono text-[11px] text-muted-foreground tabular-nums">
-                    {Number.isFinite(item.weight)
-                      ? `${item.weight} ${item.weightUnit}`
-                      : "—"}
+                    {Number.isFinite(item.weight) ? fmt.formatWeight(item.weight) : "—"}
                   </span>
                   {station ? (
                     <span className="inline-flex items-center gap-0.5 text-[10px] text-sky-800">
                       <MoveRight aria-hidden="true" className="size-2.5" />
-                      {formatArm(station.arm, profile.units.arm, 0)}
+                      {fmt.formatArm(station.arm, {
+                        decimals: fmt.armUnit === "mm" ? 0 : 0,
+                      })}
                     </span>
                   ) : null}
                 </button>
@@ -478,7 +475,7 @@ export function AircraftDiagram2D({
                 key={`${box.station.id}-${keySuffix}`}
                 role="button"
                 tabIndex={0}
-                aria-label={`${box.station.name} at arm ${box.station.arm} ${profile.units.arm}, current load ${formatWeight(box.subtotalWeight, profile.units.weight, 1)}`}
+                aria-label={`${box.station.name} at arm ${fmt.formatArm(box.station.arm)}, current load ${fmt.formatWeight(box.subtotalWeight)}`}
                 aria-pressed={isSelected}
                 data-testid={`sim-station-${box.station.id}${keySuffix === "mirror" ? "-mirror" : ""}`}
                 onClick={() => onSelectStation(box.station.id)}
@@ -532,8 +529,10 @@ export function AircraftDiagram2D({
                   fontSize="9.5"
                   fontFamily="monospace"
                 >
-                  Arm {box.station.arm > 0 ? `+${box.station.arm}` : box.station.arm}{" "}
-                  {profile.units.arm}
+                  Arm{" "}
+                  {fmt.formatArm(box.station.arm, {
+                    decimals: fmt.armUnit === "mm" ? 0 : 1,
+                  })}
                 </text>
                 <text
                   x={box.x + box.width / 2}
@@ -544,9 +543,9 @@ export function AircraftDiagram2D({
                   fontWeight="700"
                   fontFamily="monospace"
                 >
-                  {formatWeight(box.subtotalWeight, profile.units.weight, 0)}
+                  {fmt.formatWeight(box.subtotalWeight, { decimals: 0 })}
                   {box.station.maxWeight !== undefined
-                    ? ` / ${box.station.maxWeight}`
+                    ? ` / ${fmt.formatWeight(box.station.maxWeight, { includeUnit: false, decimals: 0 })}`
                     : ""}
                 </text>
                 {activeItemCount > 0 ? (
@@ -676,7 +675,7 @@ export function AircraftDiagram2D({
                 fontWeight="700"
                 fontFamily="monospace"
               >
-                CG {formatCg(calculationResult?.cg, profile.units.arm, 2)}
+                CG {fmt.formatCg(calculationResult?.cg)}
               </text>
             </g>
           ) : null}
@@ -690,7 +689,7 @@ export function AircraftDiagram2D({
                 aria-hidden="true"
                 className="inline-block h-0.5 w-4 border-t-2 border-dashed border-sky-400"
               />
-              Datum (0 {profile.units.arm})
+              Datum (0 {fmt.armUnit})
             </span>
             {projection.cgBand ? (
               <span className="inline-flex items-center gap-1.5">
@@ -698,9 +697,8 @@ export function AircraftDiagram2D({
                   aria-hidden="true"
                   className="inline-block h-2.5 w-4 rounded-sm border border-emerald-400 bg-emerald-500/30"
                 />
-                Allowable CG Band (
-                {formatCg(projection.cgBand.forwardCg, profile.units.arm, 1)}–
-                {formatCg(projection.cgBand.aftCg, profile.units.arm, 1)})
+                Allowable CG Band ({fmt.formatCg(projection.cgBand.forwardCg)}–
+                {fmt.formatCg(projection.cgBand.aftCg)})
               </span>
             ) : null}
             <span className="inline-flex items-center gap-1.5">

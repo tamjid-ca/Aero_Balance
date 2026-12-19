@@ -87,3 +87,15 @@ This log captures key architectural decisions (ADRs) made across checkpoints.
 - **Alternatives Considered**: `@react-pdf/renderer` and HTML-to-canvas DOM snapshotting (`html2canvas`).
 - **Consequences**: Zero React 19 reconciler coupling, native crisp vector charts and automatic multi-page tables without raster blur, direct binary verification in Vitest, and clean print CSS support on `/reports`.
 
+## ADR-011: Native Metric Units, Global Precision, Beginner Tooltips & Full shadcn/ui Shell
+
+- **Status**: Accepted (Phase 11)
+- **Context**: Learners frequently study in Metric SI (`kg`, `mm`, `kg-mm`) alongside Imperial (`lb`, `in`, `lb-in`), want global decimal precision control across all workspaces instead of reports only, need plain-English variable/field tooltips for non-technical backgrounds, and requested complete shadcn/ui layout/navigation primitives (`Sidebar`, `DropdownMenu`, `Tooltip`, `HoverCard`, `Skeleton`, `Calendar` + `Popover` `DatePicker`, and typography helpers). Because the user specified `(3D simulator or Metric units kg / mm)` as an alternative and AeroBalance checkpoint protocol completes one cohesive milestone at a time, Metric units + Global precision + Beginner tooltips + shadcn/ui shell became Phase 11, while optional Three.js 3D cabin visualization remains cleanly queued as Phase 12.
+- **Decision**:
+  1. Support coherent `IMPERIAL_UNITS` (`lb`, `in`, `lb-in`) and `METRIC_UNITS` (`kg`, `mm`, `kg-mm`) natively in `src/domain/aircraft/` and `src/domain/calculations/` via discriminated Zod/TypeScript unions while still strictly blocking mixed-unit inputs before summation.
+  2. Preserve full internal IEEE-754 precision during calculation and apply international conversion (`0.45359237`, `25.4`) and rounding strictly inside pure display/input adapters (`display-units.ts` + `useUnitFormatters`) honoring global `unitSystem`, `weightPrecisionDecimals`, and `cgPrecisionDecimals`.
+  3. Adopt shadcn/ui `Sidebar` (collapsible icon rail + mobile drawer + `SidebarTrigger`), header `DropdownMenu` controls, `Tooltip`/`HoverCard` backed by a centralized plain-English glossary (`src/lib/aviation-glossary.ts`), `Skeleton` placeholders, typography helpers, and accessible `DatePicker` (`react-day-picker` + `date-fns`) on `/aircraft` and `/reports`.
+- **Alternatives Considered**: Mutating stored aircraft profiles in place when toggling global display units (rejected because repeated conversions risk rounding drift).
+- **Consequences**: Switching `lb/in <-> kg/mm` or decimal precision never drifts underlying profile values, and component tests can consume `useDisplayPreferences()` safely with fallback defaults even when rendered outside `SettingsProvider`.
+
+

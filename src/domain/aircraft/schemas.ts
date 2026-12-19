@@ -58,12 +58,20 @@ export function computeEnvelopePolygonArea(
   return Math.abs(doubleArea) / 2;
 }
 
-export const MeasurementUnitsSchema = z.object({
-  system: z.literal("imperial"),
-  weight: z.literal("lb"),
-  arm: z.literal("in"),
-  moment: z.literal("lb-in"),
-});
+export const MeasurementUnitsSchema = z.discriminatedUnion("system", [
+  z.object({
+    system: z.literal("imperial"),
+    weight: z.literal("lb"),
+    arm: z.literal("in"),
+    moment: z.literal("lb-in"),
+  }),
+  z.object({
+    system: z.literal("metric"),
+    weight: z.literal("kg"),
+    arm: z.literal("mm"),
+    moment: z.literal("kg-mm"),
+  }),
+]);
 
 export const AircraftCategorySchema = z.enum([
   "single_engine",

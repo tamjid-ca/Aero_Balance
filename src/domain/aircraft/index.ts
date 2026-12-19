@@ -1,6 +1,7 @@
 export {
   AIRCRAFT_CATEGORY_LABELS,
   IMPERIAL_UNITS,
+  METRIC_UNITS,
   STATION_CATEGORY_LABELS,
   type AircraftCategory,
   type AircraftProfile,
@@ -11,6 +12,7 @@ export {
   type DataValidationStatus,
   type EmptyInputMode,
   type LoadingStation,
+  type MeasurementSystem,
   type MeasurementUnits,
   type MomentUnit,
   type SourceReference,

@@ -12,17 +12,17 @@
   - Never invent real-world aircraft POH/AFM limits, station arms, fuel weights, or CG envelopes.
   - All bundled example aircraft data must be fictional, synthetic, and prominently labeled as demonstration data.
   - Real aircraft operating data entered by users must include traceable `SourceReference` metadata and still carry an educational non-certification disclaimer.
-- **Current project status**: Phase 10 (Complete QA, security, and release preparation) completed — MVP Phases 0–10 verified and release-ready.
+- **Current project status**: Phase 11 (Metric Units `kg/mm`, Global Display Precision, Beginner Tooltips & HoverCards, DatePicker, Typography, Skeletons & Full shadcn/ui Shell) completed — all Phase 11 features verified cleanly across Vitest and Playwright; optional Phase 12 (3D Loading Visualization) queued cleanly.
 
 ## 2. Technology Stack
 
 - **Framework**: Next.js `16.5.3` (App Router, Turbopack, `cacheComponents: true`)
 - **Language**: TypeScript `5.9.3` (`strict: true`, `next typegen && tsc --noEmit`)
 - **Styling**: Tailwind CSS `4.3.3` + `@tailwindcss/turbopack 4.3.3` + `tw-animate-css 1.5.0`
-- **UI component library**: shadcn/ui (`radix-nova`, `shadcn 4.24.1`, `radix-ui 1.9.1`) + `lucide-react 1.94.0`
+- **UI component library**: shadcn/ui (`radix-nova`, `shadcn 4.24.1`, `radix-ui 1.9.1`, `react-day-picker`, `date-fns`) + `lucide-react 1.94.0`
 - **Forms & validation**: React Hook Form `7.93.0` + Zod `4.6.7` + `@hookform/resolvers 7.0.22`
 - **Charting library**: Recharts `3.11.3` (`ScatterChart` + `Polygon` + `ReferenceLine` + `ResponsiveContainer`)
-- **Interactive visualization**: Custom 2D SVG aircraft loading layout (Phase 6); 3D (Three.js / React Three Fiber) deferred unless post-MVP value is justified
+- **Interactive visualization**: Custom 2D SVG aircraft loading layout (Phase 6); optional 3D cabin visualization (Three.js / React Three Fiber) queued as Phase 12
 - **Testing framework**: Vitest `5.1.2` (`vitest.config.mts` + `@vitejs/plugin-react 6.3.1`) + React Testing Library `16.3.3` (`@testing-library/jest-dom 8.0.0`, `@testing-library/user-event 14.6.15`, `jsdom 31.3.0`) + Playwright (`@playwright/test`) E2E suites (`e2e/`)
 - **Linting & formatting**: ESLint `10.17.0` (`eslint-config-next 16.5.3` + `eslint-config-prettier 10.2.0`) + Prettier `3.10.3`
 - **Package manager**: `npm` (`11.19.0`, `package-lock.json`)
@@ -33,10 +33,10 @@
 ## 3. Architecture
 
 - **Application architecture**: Layered modular architecture inside Next.js App Router (`src/`), keeping domain math, persistence, reporting, and UI cleanly separated (detailed in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
-- **Implemented modules (Phases 1–10)**:
-  - `src/domain/aircraft/` — Pure TypeScript aircraft models, Zod schemas, polygon area check, bundled fictional demo profile `AeroTrainer AT-400 (Fictional Demo)`, and Vitest suite
+- **Implemented modules (Phases 1–11)**:
+  - `src/domain/aircraft/` — Pure TypeScript aircraft models, `IMPERIAL_UNITS` (`lb/in/lb-in`) & `METRIC_UNITS` (`kg/mm/kg-mm`) discriminated unions, Zod schemas, polygon area check, bundled fictional demo profile `AeroTrainer AT-400 (Fictional Demo)`, and Vitest suite
   - `src/domain/loading/` — Pure loading item & configuration types, Zod schemas, immutable operations, and Vitest suite
-  - `src/domain/calculations/` — Pure calculation engine (`engine.ts`), unit compatibility & conversion helpers (`units.ts`), precision-safe display formatters (`formatters.ts`), typed calculation results & issues (`types.ts`), and Vitest suite
+  - `src/domain/calculations/` — Pure calculation engine (`engine.ts`), coherent Imperial/Metric compatibility & `convertWeight`/`convertArm`/`convertMoment` helpers (`units.ts`), presentation conversion & rounding adapters (`display-units.ts`, `formatters.ts`), typed calculation results & issues (`types.ts`), and Vitest suite
   - `src/domain/envelope/` — Pure polygonal CG envelope geometry (`geometry.ts`), independent four-state weight-limit & envelope evaluator (`evaluator.ts`), typed results (`types.ts`), exports (`index.ts`), and Vitest suite (`__tests__/envelope.test.ts`)
   - `src/domain/scenarios/` — Pure immutable scenario cloning, editing, comparison diffing, Zod schemas, fictional demo presets (`types.ts`, `schemas.ts`, `operations.ts`, `index.ts`), and Vitest suite (`__tests__/scenarios.test.ts`)
   - `src/persistence/` — Decoupled repository contract (`repository.ts`), `localStorage`/memory storage adapters (`storage-adapter.ts`), Zod persistence & quarantine schemas (`schemas.ts`), `LocalStorageAeroBalanceRepository` with JSON backup export/restore (`local-storage-repository.ts`), and Vitest suite (`__tests__/persistence.test.ts`)
@@ -51,14 +51,15 @@
   - `src/components/reports/` — `ReportWorkspace`, `ReportPreview` (printable sheet + source switcher + precision sync), and RTL integration tests
   - `src/components/settings/` — `SettingsWorkspace` (preferences, storage bucket diagnostics, two-step clear storage, JSON backup export/import) and RTL persistence reload integration suite
   - `src/components/dashboard/` — `DashboardOverview` (live telemetry, live Recharts CG envelope plot, four-state evaluation panel, and recent loading scenarios)
-  - `src/components/layout/` — Responsive deep-navy desktop sidebar, mobile `Sheet` drawer (`app-shell.tsx`), shared active route list (`nav-links.tsx`, `nav-icons.tsx`) with `print:hidden` print styling
-  - `src/components/common/` — `DecimalInput`, `EducationalNoticeBanner`, `StatusIndicator`, `PageHeader`, `PhasePlaceholderCard`
-  - `src/components/ui/` — shadcn/ui primitives (`alert`, `badge`, `button`, `card`, `checkbox`, `input`, `label`, `select`, `separator`, `sheet`, `textarea`)
-  - `src/lib/` — Navigation registry (`navigation.ts`) and class helper (`utils.ts`)
+  - `src/components/layout/` — Responsive collapsible deep-navy `shadcn/ui` `Sidebar` + `SidebarTrigger` + `Sheet` mobile drawer (`app-shell.tsx`), header `DropdownMenu` global Unit System & Precision switchers + Workspace Quick Navigation menu, `TooltipProvider`, and shared route list (`nav-links.tsx`, `nav-icons.tsx`) with `@media print` sidebar hiding
+  - `src/components/common/` — `DecimalInput`, `EducationalNoticeBanner`, `FieldHelpTooltip`, `AviationHoverCard`, `DatePicker`, `Typography*` scale helpers, `StatusIndicator`, `PageHeader`, `PhasePlaceholderCard`
+  - `src/components/ui/` — shadcn/ui primitives (`alert`, `badge`, `button`, `calendar`, `card`, `checkbox`, `dropdown-menu`, `hover-card`, `input`, `label`, `popover`, `select`, `separator`, `sheet`, `sidebar`, `skeleton`, `textarea`, `tooltip`)
+  - `src/hooks/` — `useUnitFormatters` (`use-unit-formatters.ts`), hydration-safe `useIsMobile` (`use-mobile.ts` using `useSyncExternalStore`)
+  - `src/lib/` — Plain-English beginner aviation glossary (`aviation-glossary.ts`), navigation registry (`navigation.ts`), and class helper (`utils.ts`)
   - `e2e/` & `playwright.config.ts` — Playwright end-to-end desktop (`1280x800`) and mobile (`375x812`) workflow tests
   - `README.md` — Production installation, configuration, testing, and deployment documentation
-- **Planned future enhancements (Post-MVP)**:
-  - Metric units toggle (`kg`, `mm`), optional cloud sync / user accounts, optional 3D cabin visualization only when warranted beyond the 2D MVP.
+- **Planned future enhancements (Phase 12+)**:
+  - Optional 3D cabin/CG visualization (`Three.js` / `React Three Fiber`) on `/simulator` (Phase 12), optional cloud sync / user accounts.
 - **Important data structures implemented**:
   - `src/domain/aircraft/types.ts`: `MeasurementUnits`, `DataClassification`, `DataValidationStatus`, `SourceReference`, `LoadingStation`, `WeightLimits`, `CgEnvelopeDefinition`, `AircraftProfile`
   - `src/domain/loading/types.ts`: `LoadingItem`, `LoadingConfiguration`, `SupportedOrFutureWeightUnit`, `SupportedOrFutureArmUnit`
@@ -69,7 +70,7 @@
   - `src/reports/types.ts`: `ReportSourceSelection`, `ReportLoadingRow`, `ReportWeightLimitRow`, `ReportEnvelopePlotData`, `ReportDocumentModel`
 - **Calculation, envelope & scenario engine location**: `src/domain/calculations/`, `src/domain/envelope/`, and `src/domain/scenarios/` (100% pure TypeScript, zero UI/storage dependencies).
 - **Persistence architecture**: Decoupled repository pattern (`src/persistence/`), isolated from `src/domain/` and consuming domain Zod schemas strictly for read/import validation.
-- **Key implementation choices**: See [docs/DECISIONS.md](docs/DECISIONS.md) (ADR-001 through ADR-010).
+- **Key implementation choices**: See [docs/DECISIONS.md](docs/DECISIONS.md) (ADR-001 through ADR-011).
 
 ## 4. Development Rules
 
@@ -96,12 +97,12 @@ Defined permanently in [.agents/rules/aerobalance-project-rules.md](.agents/rule
 
 ## 6. Current Development Position
 
-- **Current phase**: PHASE 10 – Complete QA, security, and release preparation
-- **Current checkpoint**: PHASE 10
+- **Current phase**: PHASE 11 – Metric Units (`kg / mm`), Global Display Precision, Beginner Tooltips & Full shadcn/ui Shell
+- **Current checkpoint**: PHASE 11
 - **Checkpoint status**: Completed
-- **Last completed checkpoint**: PHASE 10 – Complete QA, security, and release preparation
-- **Next checkpoint**: Complete (MVP Phases 0–10 finished; ready for optional Git commit or post-MVP feature work)
-- **Current objective**: Completed full-stack QA, aviation-data & security audits, accessibility/print refinements, Playwright desktop/mobile E2E verification, Vitest/lint/typecheck/production build gates, and release documentation (`README.md`).
+- **Last completed checkpoint**: PHASE 11 – Metric Units (`kg / mm`), Global Display Precision, Beginner Tooltips & Full shadcn/ui Shell
+- **Next checkpoint**: PHASE 12 (Optional) – 3D Loading Visualization or Git release commit upon user confirmation
+- **Current objective**: Implemented native Metric & Global Imperial/Metric display switching, global decimal precision, beginner plain-English tooltips/hover cards, shadcn/ui Sidebar/DropdownMenu/Skeleton/Calendar DatePicker/Typography, and updated unit, integration, and browser E2E suites.
 
 ## 7. Completed Work
 
@@ -180,30 +181,55 @@ Defined permanently in [.agents/rules/aerobalance-project-rules.md](.agents/rule
   - Playwright E2E suite (`npm run test:e2e`, run against Chrome outside sandbox): `2 passed` (`desktop-chrome` 1280x800 full end-to-end calculation -> `page.reload()` persistence -> 2D simulator -> envelope -> scenarios duplication -> PDF download -> storage clear + Skip Link a11y; `mobile-chrome` 375x812 drawer navigation, `>= 44px` touch targets, and zero horizontal overflow across all routes, with zero `console.error`/`pageerror`).
 - **Verification result**: Every MVP acceptance criterion, test suite (Vitest 70/70 + Playwright E2E 2/2), security audit, typecheck, lint check, and production build passed cleanly after final edits.
 
+### PHASE 11 – Metric Units (`kg / mm`), Global Display Precision, Beginner Tooltips & Full shadcn/ui Shell
+- **Date**: 2026-12-18
+- **Objective**: Add coherent native Metric (`kg`, `mm`, `kg-mm`) support plus live global Imperial <-> Metric switching and global decimal precision across every screen, add plain-English beginner tooltips & hover cards (`aviation-glossary.ts`), and upgrade the UI shell to full shadcn/ui (`Sidebar`, `DropdownMenu`, `Tooltip`, `HoverCard`, `Skeleton`, `Calendar`/`Popover` `DatePicker`, Typography helpers).
+- **Files created**:
+  - `src/domain/calculations/display-units.ts`
+  - `src/lib/aviation-glossary.ts`
+  - `src/hooks/use-mobile.ts`, `src/hooks/use-unit-formatters.ts`
+  - `src/components/ui/{calendar,dropdown-menu,hover-card,popover,sidebar,skeleton,tooltip}.tsx`
+  - `src/components/common/{aviation-hover-card,date-picker,field-help-tooltip,typography}.tsx`
+- **Files modified**:
+  - `package.json`, `package-lock.json` (added `react-day-picker`, `date-fns`)
+  - `src/app/globals.css`, `src/components/layout/{app-shell,nav-links}.tsx`, `src/components/common/page-header.tsx`
+  - `src/domain/aircraft/{types,schemas,index}.ts`, `src/domain/calculations/{units,index}.ts`
+  - `src/persistence/{types,schemas}.ts`, `src/components/providers/settings-provider.tsx`
+  - `src/reports/{report-model,pdf-exporter}.ts`
+  - `src/components/{dashboard,aircraft,calculator,envelope,simulator,scenarios,reports,settings}/*.tsx`
+  - Tests & docs: `src/domain/aircraft/__tests__/aircraft.test.ts`, `src/domain/calculations/__tests__/calculations.test.ts`, `src/persistence/__tests__/persistence.test.ts`, `src/reports/__tests__/reports.test.ts`, `src/components/settings/__tests__/settings-workspace.test.tsx`, `e2e/desktop.spec.ts`, `docs/{DECISIONS,TESTING,PROJECT_PLAN}.md`, `README.md`, `CONTEXT.md`
+- **Important decisions**: Recorded as `ADR-011` in [docs/DECISIONS.md](docs/DECISIONS.md) (preserved full internal IEEE-754 precision with presentation-time unit/rounding conversion; converted `use-mobile.ts` to `useSyncExternalStore` to satisfy React 19 ESLint rules; deferred optional 3D cabin visualization to Phase 12).
+- **Verification performed**:
+  - Domain isolation + `npm audit` (0 vulnerabilities)
+  - `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm run test` (`75` passing tests across `16` test files)
+  - `npm run build` (`12/12` routes compiled cleanly) and `npm run test:e2e` (`2` Playwright Chrome suites passed verifying Sidebar, Units/Precision DropdownMenu `lb/in <-> kg/mm`, Tooltip popover, Report `DatePicker`, PDF download, and zero overflow)
+- **Verification result**: All static, unit, integration, production build, and Playwright end-to-end checks passed cleanly.
+
 ## 8. Current Implementation State
 
 - **Implemented functionality**:
-  - Complete AeroBalance MVP across all 9 live routes: `/`, `/aircraft`, `/calculator`, `/simulator`, `/envelope`, `/scenarios`, `/reports`, `/settings`, and `/guide`.
-  - Pure domain modules under `src/domain/{aircraft,loading,calculations,envelope,scenarios}/` with zero UI/storage/PDF coupling.
-  - Decoupled local-first repository (`src/persistence/`) with Zod recovery & JSON backup export/restore.
-  - Decoupled library-agnostic report model & multi-page vector PDF generator (`src/reports/`).
-  - Full static, unit, integration, and real Chromium desktop + mobile Playwright E2E coverage.
-- **Incomplete functionality**: None within MVP scope (Phases 0–10 complete). Post-MVP enhancements (metric unit toggle, optional cloud sync, optional 3D view) remain cleanly deferred.
+  - Complete AeroBalance application across all 9 live routes with coherent Imperial (`lb/in/lb-in`) AND Metric (`kg/mm/kg-mm`) calculation/display support, global decimal precision, beginner plain-English tooltips/hover cards, calendar `DatePicker`, and collapsible shadcn/ui `Sidebar` + Top Menu Bar.
+  - Pure domain modules under `src/domain/` with zero UI/storage/PDF coupling.
+  - Decoupled local-first repository (`src/persistence/`) with Zod quarantine & JSON backup export/restore.
+  - Decoupled PDF engine (`src/reports/`) generating vector plots & formatted reports in active unit system and precision.
+- **Incomplete functionality**: Only optional future enhancements remain (Phase 12: optional Three.js 3D cabin visualization; optional server/cloud synchronization).
 - **Existing UI screens**: `/`, `/aircraft`, `/calculator`, `/envelope`, `/simulator`, `/scenarios`, `/reports`, `/settings`, `/guide` (all live).
 - **Existing API functionality**: Client-first architecture (ADR-005); zero backend credentials required for local educational use.
 - **Existing calculations**: Pure domain engines under `src/domain/`.
 - **Existing data models**: Pure domain schemas under `src/domain/`, persistence envelopes under `src/persistence/`, report document models under `src/reports/`.
-- **Existing tests**: 70 passing Vitest unit/RTL integration tests across 16 files + 2 passing desktop/mobile Chrome Playwright E2E workflow suites in `e2e/`.
+- **Existing tests**: 75 passing Vitest unit/RTL integration tests across 16 files + 2 passing desktop/mobile Chrome Playwright E2E workflow suites in `e2e/`.
 
 ## 9. Technical Decisions
 
-- **ADR-001 to ADR-010**: Documented in [docs/DECISIONS.md](docs/DECISIONS.md).
-- **Phase 2–10 Implementation Choices**:
+- **ADR-001 to ADR-011**: Documented in [docs/DECISIONS.md](docs/DECISIONS.md).
+- **Phase 2–11 Implementation Choices**:
   - `DecimalInput` safe numeric entry and `SourceReference` enforcement for documented user limits.
-  - Neumaier compensated summation, `-0` normalization, grouped `stationTotals`, and presentation-only `formatters.ts`.
+  - Neumaier compensated summation, `-0` normalization, grouped `stationTotals`, and presentation-only `formatters.ts` / `display-units.ts`.
+  - Coherent `IMPERIAL_UNITS` (`lb/in/lb-in`) and `METRIC_UNITS` (`kg/mm/kg-mm`) discriminated unions, `useUnitFormatters` live display/input conversion, and global Weight/CG decimal precision via `SettingsProvider` (`useDisplayPreferences`).
+  - Full shadcn/ui shell (`Sidebar`, `DropdownMenu`, `Tooltip`, `HoverCard`, `Skeleton`, `Calendar` + `Popover` `DatePicker`, Typography helpers) + beginner plain-English aviation glossary (`src/lib/aviation-glossary.ts`).
   - Per-profile `LoadingStateProvider` with non-destructive empty-baseline simulation overrides, live envelope evaluation, and atomic `loadConfigurationForProfile` snapshot restore.
   - Recharts `ScatterChart` + `<Polygon>` for exact polygonal CG boundary visualization, `useSyncExternalStore` client mount guard for Next 16 `cacheComponents` prerender safety, and perpendicular-distance `EPSILON = 1e-9` boundary tolerance.
-  - Proportional 2D SVG projection (`buildSimulatorProjection`) with horizontal station clustering and mirrored wing fuel display, paired with keyboard/dropdown station reassignment alongside HTML5 drag-and-drop (deferring Three.js post-MVP).
+  - Proportional 2D SVG projection (`buildSimulatorProjection`) with horizontal station clustering and mirrored wing fuel display, paired with keyboard/dropdown station reassignment alongside HTML5 drag-and-drop (Phase 12 optional 3D queued).
   - Pure scenario cloning and strict same-profile/same-unit comparison diffing in `src/domain/scenarios/`, avoiding cross-datum arithmetic while allowing side-by-side status awareness.
   - Partitioned async `localStorage` persistence (`AeroBalanceRepository`) with schema-version envelopes, per-record Zod quarantine, race-guarded `hasUserMutatedRef` writes, and downloadable/pasted JSON backup validation.
   - Decoupled `ReportDocumentModel` + `jsPDF 4.2.1` + functional `jspdf-autotable 5.0.9` with native vector CG polygon plotting, WinAnsi text normalization, and prerender-safe timestamp handling (ADR-010).
@@ -211,37 +237,37 @@ Defined permanently in [.agents/rules/aerobalance-project-rules.md](.agents/rule
 
 ## 10. Known Issues and Risks
 
-- **Sandbox Loopback Socket Restriction**: Running `npm run build` (Turbopack child processes), `npx next start` `curl` port probes, and `npm run test:e2e` (`http://localhost:3105`) requires running outside strict sandbox network restrictions; `npm audit`, `format:check`, `typecheck`, `lint`, and all 70 Vitest tests run inside the sandbox.
+- **Sandbox Loopback Socket Restriction**: Running `npm run build` (Turbopack child processes), `npx next start` `curl` port probes, and `npm run test:e2e` (`http://localhost:3105`) requires running outside strict sandbox network restrictions; `npm audit`, `format:check`, `typecheck`, `lint`, and all 75 Vitest tests run inside the sandbox.
 - **Playwright Browser Binary in Fresh Environments**: Local execution in Playwright uses installed system Chrome (`channel: "chrome"`) or Playwright Chromium (`npx playwright install chromium` in fresh CI containers where `CI` is set).
-- **Uncommitted Phases 7–10 Changes**: Working tree holds uncommitted Phases 7–10 changes on top of commit `cdbab78` (ready to commit cleanly whenever requested).
+- **Uncommitted Phase 11 Changes**: Working tree holds Phase 11 changes on top of commit `fb0cd51` (ready to commit cleanly whenever requested).
 
 ## 11. User Decisions and Requirements
 
 - **Educational-Only Scope**: Strictly educational simulator; fictional demo data clearly labeled; real aircraft data requires traceable `SourceReference` and never fabricated limits.
 - **Core Math**: `Moment = Weight * Arm`, `Total Weight = Empty Weight + Sum(Additional Load Weights)`, `Total Moment = Empty Moment + Sum(Additional Load Moments)`, `CG = Total Moment / Total Weight`.
-- **Units**: MVP uses `lb` and `in` (with future `kg` and `mm` possibility); prevent mixed units; support negative arms cleanly.
+- **Units**: Coherent Imperial (`lb` / `in` / `lb-in`) and Metric SI (`kg` / `mm` / `kg-mm`) supported natively and dynamically; prevent mixed units; support negative arms cleanly; global display rounding across UI & PDFs (Phase 11).
 - **Target Stack**: Next.js App Router, TypeScript strict mode, Tailwind CSS, shadcn/ui, Lucide icons, React Hook Form, Zod, Recharts, 2D aircraft layout first, Vitest + RTL + Playwright, ESLint + Prettier, PDF report generation.
 - **Checkpoint Protocol**: Strict one-checkpoint-per-session execution driven by `CONTEXT.md` and resumed via `Continue from CONTEXT.md`.
 
 ## 12. Open Questions
 
 ### Blocking Questions
-- None. All MVP checkpoints (`PHASE 0` through `PHASE 10`) are complete and verified.
+- None. `PHASE 0` through `PHASE 11` are complete and verified.
 
 ### Non-Blocking Questions
-- Confirm whether you would like to commit Phases 7–10 to Git or begin a post-MVP enhancement phase (e.g., metric units toggle, cloud sync/auth, or advanced 3D cabin visualization).
+- Confirm whether you would like to commit Phase 11 to Git or begin **Phase 12 (Optional 3D Cabin Visualization)** with Three.js / React Three Fiber.
 
 ### Optional Future Suggestions
-- Post-MVP enhancements: Metric (`kg` / `mm`) interactive toggle, user-selectable unit precision across all tables, optional backend/database sync, and 3D cabin visualization (React Three Fiber) if educational value warrants it.
+- Phase 12: 3D aircraft loading visualization (React Three Fiber) synchronized with `LoadingStateProvider`, optional backend/database sync + user auth.
 
 ## 13. Next Action
 
-- **Next checkpoint ID**: PROJECT MVP COMPLETE (Post-MVP enhancements or Git release preparation upon request)
-- **Objective**: MVP Phases 0–10 are complete. Ready to commit changes, deploy to hosting, or start any user-directed post-MVP enhancement checkpoint.
-- **Starting files or modules**: [README.md](README.md), [CONTEXT.md](CONTEXT.md), [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
-- **Prerequisites**: Review Phase 10 handoff report and confirm desired next direction (commit / deploy / post-MVP feature).
-- **Acceptance criteria**: All MVP success criteria satisfied across domain math, envelope evaluation, 2D simulator, scenarios, persistence, PDF reports, E2E verification, security audit, and documentation.
-- **Known dependencies**: None.
+- **Next checkpoint ID**: PHASE 12 (Optional) – 3D Cabin Loading Visualization (or Git Commit & Release)
+- **Objective**: All Phases 0–11 (including Metric `kg/mm`, Global Precision, Beginner Tooltips, Calendar DatePicker, Skeletons, Typography, and Full shadcn/ui Shell) are complete. Await user decision before starting Phase 12 or committing changes.
+- **Starting files or modules**: [src/components/simulator/simulator-workspace.tsx](src/components/simulator/simulator-workspace.tsx), [CONTEXT.md](CONTEXT.md), [docs/PROJECT_PLAN.md](docs/PROJECT_PLAN.md)
+- **Prerequisites**: Review Phase 11 handoff report and send `Continue from CONTEXT.md` with confirmation if Phase 12 (3D simulator) or a Git commit is requested.
+- **Acceptance criteria**: 3D visualization must strictly reflect domain station weights and CG without altering math, or cleanly commit Phase 11 work.
+- **Known dependencies**: Three.js / `@react-three/fiber` / `@react-three/drei` only if Phase 12 is approved.
 
 ## 14. Change History
 
@@ -256,3 +282,4 @@ Defined permanently in [.agents/rules/aerobalance-project-rules.md](.agents/rule
 - **2026-12-18 (PHASE 8)**: Implemented decoupled `LocalStorageAeroBalanceRepository` (`src/persistence/`), Zod recovery & quarantine validators, SSR-safe async hydration across all providers, JSON backup export/restore, `/settings` workspace, and 8 new tests (65 total passing).
 - **2026-12-18 (PHASE 9)**: Implemented `ReportDocumentModel` (`src/reports/`), multi-page vector `jsPDF` + `jspdf-autotable` exporter (ADR-010), interactive `/reports` preview & download workspace, and 5 new tests (70 total passing).
 - **2026-12-18 (PHASE 10)**: Completed architecture, aviation-safety, accessibility, security (`npm audit`: 0 vulnerabilities), and copy QA fixes; configured and passed desktop (`1280x800`) and mobile (`375x812`) Playwright E2E workflows (`npm run test:e2e`); and authored production [README.md](README.md).
+- **2026-12-18 (PHASE 11)**: Added native Metric (`kg/mm/kg-mm`) support alongside Imperial (`lb/in/lb-in`), live Global Unit & Precision switchers across all UI views and PDF exports, plain-English beginner tooltips & hover cards (`src/lib/aviation-glossary.ts`), full shadcn/ui shell (`Sidebar`, `DropdownMenu`, `Skeleton`, `Calendar`/`Popover` `DatePicker`, Typography helpers), 5 new Vitest tests (`75` total), updated E2E workflows (`2` passed), and updated docs/`CONTEXT.md`.

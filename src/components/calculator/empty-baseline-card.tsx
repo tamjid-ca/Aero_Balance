@@ -2,6 +2,7 @@
 
 import { RotateCcw } from "lucide-react";
 import { DecimalInput } from "@/components/common/decimal-input";
+import { FieldHelpTooltip } from "@/components/common/field-help-tooltip";
 import { StatusIndicator } from "@/components/common/status-indicator";
 import type { EmptyBaselineOverride } from "@/components/providers/loading-state-provider";
 import { Button } from "@/components/ui/button";
@@ -21,11 +22,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { AircraftProfile, EmptyInputMode } from "@/domain/aircraft";
-import {
-  formatArm,
-  formatMoment,
-  type WeightAndBalanceResult,
-} from "@/domain/calculations";
+import type { WeightAndBalanceResult } from "@/domain/calculations";
+import { useUnitFormatters } from "@/hooks/use-unit-formatters";
 
 interface EmptyBaselineCardProps {
   profile: AircraftProfile;
@@ -50,6 +48,7 @@ export function EmptyBaselineCard({
   const momentIssue = issues.find((i) => i.field === "emptyMoment");
 
   const currentMode = effectiveProfile.emptyInputMode;
+  const fmt = useUnitFormatters(profile.units);
 
   const handleModeChange = (nextMode: EmptyInputMode) => {
     if (nextMode === "arm") {
@@ -112,16 +111,19 @@ export function EmptyBaselineCard({
       </CardHeader>
       <CardContent className="grid gap-4 pt-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="space-y-1.5">
-          <Label htmlFor="calc-empty-weight">
-            Basic Empty Weight ({profile.units.weight})
-          </Label>
+          <div className="flex items-center gap-1">
+            <Label htmlFor="calc-empty-weight">
+              Basic Empty Weight ({fmt.weightUnit})
+            </Label>
+            <FieldHelpTooltip glossaryKey="emptyWeight" />
+          </div>
           <DecimalInput
             id="calc-empty-weight"
-            value={effectiveProfile.emptyWeight}
+            value={fmt.toInputWeight(effectiveProfile.emptyWeight)}
             aria-invalid={Boolean(weightIssue)}
             onValueChange={(nextWeight) =>
               onChangeBaseline({
-                emptyWeight: nextWeight ?? Number.NaN,
+                emptyWeight: fmt.fromInputWeight(nextWeight) ?? Number.NaN,
                 emptyInputMode: currentMode,
                 emptyArm: effectiveProfile.emptyArm,
                 emptyMoment: effectiveProfile.emptyMoment,
@@ -134,7 +136,10 @@ export function EmptyBaselineCard({
         </div>
 
         <div className="space-y-1.5">
-          <Label htmlFor="calc-empty-mode">Empty Input Mode</Label>
+          <div className="flex items-center gap-1">
+            <Label htmlFor="calc-empty-mode">Empty Input Mode</Label>
+            <FieldHelpTooltip glossaryKey="emptyMoment" />
+          </div>
           <Select
             value={currentMode}
             onValueChange={(value) => handleModeChange(value as EmptyInputMode)}
@@ -143,26 +148,27 @@ export function EmptyBaselineCard({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="arm">Empty Arm ({profile.units.arm})</SelectItem>
-              <SelectItem value="moment">
-                Empty Moment ({profile.units.moment})
-              </SelectItem>
+              <SelectItem value="arm">Empty Arm ({fmt.armUnit})</SelectItem>
+              <SelectItem value="moment">Empty Moment ({fmt.momentUnit})</SelectItem>
             </SelectContent>
           </Select>
         </div>
 
         {currentMode === "arm" ? (
           <div className="space-y-1.5">
-            <Label htmlFor="calc-empty-arm">Empty Arm ({profile.units.arm})</Label>
+            <div className="flex items-center gap-1">
+              <Label htmlFor="calc-empty-arm">Empty Arm ({fmt.armUnit})</Label>
+              <FieldHelpTooltip glossaryKey="emptyArm" />
+            </div>
             <DecimalInput
               id="calc-empty-arm"
-              value={effectiveProfile.emptyArm}
+              value={fmt.toInputArm(effectiveProfile.emptyArm)}
               aria-invalid={Boolean(armIssue)}
               onValueChange={(nextArm) =>
                 onChangeBaseline({
                   emptyWeight: effectiveProfile.emptyWeight,
                   emptyInputMode: "arm",
-                  emptyArm: nextArm ?? Number.NaN,
+                  emptyArm: fmt.fromInputArm(nextArm) ?? Number.NaN,
                 })
               }
             />
@@ -172,18 +178,19 @@ export function EmptyBaselineCard({
           </div>
         ) : (
           <div className="space-y-1.5">
-            <Label htmlFor="calc-empty-moment">
-              Empty Moment ({profile.units.moment})
-            </Label>
+            <div className="flex items-center gap-1">
+              <Label htmlFor="calc-empty-moment">Empty Moment ({fmt.momentUnit})</Label>
+              <FieldHelpTooltip glossaryKey="emptyMoment" />
+            </div>
             <DecimalInput
               id="calc-empty-moment"
-              value={effectiveProfile.emptyMoment}
+              value={fmt.toInputMoment(effectiveProfile.emptyMoment)}
               aria-invalid={Boolean(momentIssue)}
               onValueChange={(nextMoment) =>
                 onChangeBaseline({
                   emptyWeight: effectiveProfile.emptyWeight,
                   emptyInputMode: "moment",
-                  emptyMoment: nextMoment ?? Number.NaN,
+                  emptyMoment: fmt.fromInputMoment(nextMoment) ?? Number.NaN,
                 })
               }
             />
@@ -205,8 +212,8 @@ export function EmptyBaselineCard({
           >
             {result?.status === "valid"
               ? currentMode === "arm"
-                ? formatMoment(result.emptyMoment, profile.units.moment, 0)
-                : formatArm(result.emptyArm, profile.units.arm, 2)
+                ? fmt.formatMoment(result.emptyMoment)
+                : fmt.formatArm(result.emptyArm)
               : "—"}
           </span>
         </div>

@@ -51,9 +51,33 @@ test("desktop workflow: calculate, sync 2D simulator, persist across reload, com
   await expect(page.getByTestId("calc-total-weight")).toHaveText("2,300.0 lb");
   await expect(page.getByTestId("calc-cg")).toHaveText("42.59 in");
 
-  // 3. Real browser reload persistence check
+  // 3. Real browser reload persistence check + Metric global toggle + Tooltip check
   await page.waitForTimeout(250);
   await page.reload();
+  await expect(page.getByTestId("calc-total-weight")).toHaveText("2,300.0 lb");
+  await expect(page.getByTestId("calc-cg")).toHaveText("42.59 in");
+
+  // Beginner tooltip inspection
+  await page.getByTestId("tooltip-cg").first().click();
+  await expect(page.getByText(/Why it matters:/i).first()).toBeVisible();
+
+  // Switch Global Units to Metric via topbar DropdownMenu
+  await page.getByTestId("topbar-units-menu-trigger").click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page
+    .getByRole("menuitemradio", { name: /Metric \(kg · mm · kg-mm\)/i })
+    .click();
+  await expect(page.getByRole("menu")).toBeHidden();
+  await expect(page.getByTestId("calc-total-weight")).toHaveText("1,043.3 kg");
+  await expect(page.getByTestId("calc-cg")).toHaveText("1,081.71 mm");
+
+  // Switch back to Imperial and confirm exact restoration without rounding drift
+  await page.getByTestId("topbar-units-menu-trigger").click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await page
+    .getByRole("menuitemradio", { name: /Imperial \(lb · in · lb-in\)/i })
+    .click();
+  await expect(page.getByRole("menu")).toBeHidden();
   await expect(page.getByTestId("calc-total-weight")).toHaveText("2,300.0 lb");
   await expect(page.getByTestId("calc-cg")).toHaveText("42.59 in");
 
@@ -90,12 +114,21 @@ test("desktop workflow: calculate, sync 2D simulator, persist across reload, com
     .click();
   await expect(page.getByTestId("editor-scenario-weight")).toHaveText("2,130.0 lb");
 
-  // 7. Educational PDF Report generation & download
+  // 7. Educational PDF Report generation, DatePicker study date & download
   await page
     .getByRole("link", { name: /Reports/i })
     .first()
     .click();
   await expect(page).toHaveURL(/\/reports/);
+  await page
+    .getByRole("button", { name: /Pick study date for report header/i })
+    .click();
+  await page
+    .locator('[data-slot="calendar"] button:not([disabled])')
+    .filter({ hasText: /^15$/ })
+    .first()
+    .click();
+  await expect(page.getByText(/Study Date: \d{4}-\d{2}-15/i)).toBeVisible();
   const downloadPromise = page.waitForEvent("download");
   await page.getByTestId("download-pdf-btn").click();
   const download = await downloadPromise;

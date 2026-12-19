@@ -10,6 +10,7 @@ import {
   Scale,
   Sparkles,
 } from "lucide-react";
+import { FieldHelpTooltip } from "@/components/common/field-help-tooltip";
 import {
   StatusIndicator,
   type StatusVariant,
@@ -37,11 +38,12 @@ import {
 } from "@/components/ui/select";
 import {
   FICTIONAL_DEMO_BADGE_TEXT,
+  IMPERIAL_UNITS,
   type LoadingStation,
   type StationCategory,
 } from "@/domain/aircraft";
-import { formatArm, formatCg, formatMoment, formatWeight } from "@/domain/calculations";
 import type { LoadingEvaluationResult } from "@/domain/envelope";
+import { useUnitFormatters } from "@/hooks/use-unit-formatters";
 import { AircraftDiagram2D } from "./aircraft-diagram-2d";
 import { StationInspectorPanel } from "./station-inspector-panel";
 
@@ -110,6 +112,10 @@ export function SimulatorWorkspace() {
     }
     return effectiveProfile.stations[0]?.id ?? null;
   }, [effectiveProfile, selectedStationId]);
+
+  const fmt = useUnitFormatters(
+    effectiveProfile?.units ?? selectedProfile?.units ?? IMPERIAL_UNITS
+  );
 
   if (!selectedProfile || !effectiveProfile || !evaluationResult) {
     return (
@@ -262,28 +268,23 @@ export function SimulatorWorkspace() {
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="border-border bg-card shadow-xs">
           <CardHeader className="pb-2">
-            <CardDescription className="text-xs font-medium uppercase">
+            <CardDescription className="flex items-center justify-between gap-1 text-xs font-medium uppercase">
               Total Loaded Weight
+              <FieldHelpTooltip glossaryKey="weight" />
             </CardDescription>
             <CardTitle
               data-testid="sim-total-weight"
               className="font-mono text-2xl font-bold tabular-nums"
             >
               {isCalcValid
-                ? formatWeight(
-                    calculationResult.totalWeight,
-                    effectiveProfile.units.weight,
-                    1
-                  )
-                : `— ${effectiveProfile.units.weight}`}
+                ? fmt.formatWeight(calculationResult.totalWeight)
+                : `— ${fmt.weightUnit}`}
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-0 text-xs text-muted-foreground">
             {effectiveProfile.weightLimits.maxTakeoffWeight !== undefined
-              ? `MTOW limit ${formatWeight(
-                  effectiveProfile.weightLimits.maxTakeoffWeight,
-                  effectiveProfile.units.weight,
-                  0
+              ? `MTOW limit ${fmt.formatWeight(
+                  effectiveProfile.weightLimits.maxTakeoffWeight
                 )}`
               : "No MTOW limit configured"}
           </CardContent>
@@ -291,60 +292,51 @@ export function SimulatorWorkspace() {
 
         <Card className="border-border bg-card shadow-xs">
           <CardHeader className="pb-2">
-            <CardDescription className="text-xs font-medium uppercase">
+            <CardDescription className="flex items-center justify-between gap-1 text-xs font-medium uppercase">
               Total Moment
+              <FieldHelpTooltip glossaryKey="moment" />
             </CardDescription>
             <CardTitle
               data-testid="sim-total-moment"
               className="font-mono text-2xl font-bold tabular-nums"
             >
               {isCalcValid
-                ? formatMoment(
-                    calculationResult.totalMoment,
-                    effectiveProfile.units.moment,
-                    0
-                  )
-                : `— ${effectiveProfile.units.moment}`}
+                ? fmt.formatMoment(calculationResult.totalMoment)
+                : `— ${fmt.momentUnit}`}
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-0 text-xs text-muted-foreground">
             Empty moment{" "}
             {isCalcValid
-              ? formatMoment(
-                  calculationResult.emptyMoment,
-                  effectiveProfile.units.moment,
-                  0
-                )
+              ? fmt.formatMoment(calculationResult.emptyMoment)
               : "unavailable"}
           </CardContent>
         </Card>
 
         <Card className="border-border bg-card shadow-xs">
           <CardHeader className="pb-2">
-            <CardDescription className="text-xs font-medium uppercase">
+            <CardDescription className="flex items-center justify-between gap-1 text-xs font-medium uppercase">
               Calculated CG
+              <FieldHelpTooltip glossaryKey="cg" />
             </CardDescription>
             <CardTitle
               data-testid="sim-cg"
               className="font-mono text-2xl font-bold text-sky-700 tabular-nums"
             >
-              {isCalcValid
-                ? formatCg(calculationResult.cg, effectiveProfile.units.arm, 2)
-                : `— ${effectiveProfile.units.arm}`}
+              {isCalcValid ? fmt.formatCg(calculationResult.cg) : `— ${fmt.armUnit}`}
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-0 text-xs text-muted-foreground">
             Empty CG{" "}
-            {isCalcValid
-              ? formatArm(calculationResult.emptyArm, effectiveProfile.units.arm, 2)
-              : "unavailable"}
+            {isCalcValid ? fmt.formatArm(calculationResult.emptyArm) : "unavailable"}
           </CardContent>
         </Card>
 
         <Card className="border-border bg-card shadow-xs">
           <CardHeader className="pb-2">
-            <CardDescription className="text-xs font-medium uppercase">
+            <CardDescription className="flex items-center justify-between gap-1 text-xs font-medium uppercase">
               Separate Evaluations
+              <FieldHelpTooltip glossaryKey="validationStatus" />
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-2 pt-0">

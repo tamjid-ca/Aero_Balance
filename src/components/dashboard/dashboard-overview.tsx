@@ -9,6 +9,8 @@ import {
   Scale,
   SlidersHorizontal,
 } from "lucide-react";
+import { AviationHoverCard } from "@/components/common/aviation-hover-card";
+import { FieldHelpTooltip } from "@/components/common/field-help-tooltip";
 import { PageHeader } from "@/components/common/page-header";
 import {
   StatusIndicator,
@@ -31,8 +33,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { FICTIONAL_DEMO_BADGE_TEXT } from "@/domain/aircraft";
-import { formatCg, formatMoment, formatWeight } from "@/domain/calculations";
+import { FICTIONAL_DEMO_BADGE_TEXT, IMPERIAL_UNITS } from "@/domain/aircraft";
+import { useUnitFormatters } from "@/hooks/use-unit-formatters";
+import type { AviationGlossaryKey } from "@/lib/aviation-glossary";
 import { NAV_ITEMS } from "@/lib/navigation";
 
 export function DashboardOverview() {
@@ -53,31 +56,43 @@ export function DashboardOverview() {
   const maxTakeoffWeight = selectedProfile?.weightLimits.maxTakeoffWeight;
 
   const isCalcValid = calculationResult?.status === "valid";
-  const weightUnit = selectedProfile?.units.weight ?? "lb";
-  const armUnit = selectedProfile?.units.arm ?? "in";
-  const momentUnit = selectedProfile?.units.moment ?? "lb-in";
+  const fmt = useUnitFormatters(
+    effectiveProfile?.units ?? selectedProfile?.units ?? IMPERIAL_UNITS
+  );
+  const weightUnit = fmt.weightUnit;
+  const armUnit = fmt.armUnit;
+  const momentUnit = fmt.momentUnit;
 
   const activeEnvelope =
     effectiveProfile?.cgEnvelopes.find((e) => e.id === selectedEnvelopeId) ??
     effectiveProfile?.cgEnvelopes[0];
 
-  const metrics = [
+  const metrics: {
+    id: string;
+    label: string;
+    glossaryKey: AviationGlossaryKey;
+    value: string;
+    unit: string;
+    caption: string;
+  }[] = [
     {
       id: "total-weight",
       label: "Total Loaded Weight",
+      glossaryKey: "weight",
       value: isCalcValid
-        ? formatWeight(calculationResult.totalWeight, undefined, 1)
+        ? fmt.formatWeight(calculationResult.totalWeight, { includeUnit: false })
         : "—",
       unit: weightUnit,
       caption: isCalcValid
-        ? `Empty ${formatWeight(calculationResult.emptyWeight, weightUnit, 1)} + Loads ${formatWeight(calculationResult.additionalWeight, weightUnit, 1)}`
+        ? `Empty ${fmt.formatWeight(calculationResult.emptyWeight)} + Loads ${fmt.formatWeight(calculationResult.additionalWeight)}`
         : "Fix calculator inputs or configure profile",
     },
     {
       id: "total-moment",
       label: "Total Moment",
+      glossaryKey: "moment",
       value: isCalcValid
-        ? formatMoment(calculationResult.totalMoment, undefined, 0)
+        ? fmt.formatMoment(calculationResult.totalMoment, { includeUnit: false })
         : "—",
       unit: momentUnit,
       caption: isCalcValid
@@ -87,18 +102,22 @@ export function DashboardOverview() {
     {
       id: "calculated-cg",
       label: "Calculated CG",
-      value: isCalcValid ? formatCg(calculationResult.cg, undefined, 2) : "—",
+      glossaryKey: "cg",
+      value: isCalcValid
+        ? fmt.formatCg(calculationResult.cg, { includeUnit: false })
+        : "—",
       unit: `${armUnit} from datum`,
       caption: isCalcValid
-        ? `ZFW CG: ${formatCg(calculationResult.zeroFuelCg, armUnit, 2)}`
+        ? `ZFW CG: ${fmt.formatCg(calculationResult.zeroFuelCg)}`
         : "Total Moment ÷ Total Weight",
     },
     {
       id: "max-weight",
       label: "Configured Max Takeoff",
+      glossaryKey: "maxTakeoffWeight",
       value:
         maxTakeoffWeight !== undefined
-          ? formatWeight(maxTakeoffWeight, undefined, 0)
+          ? fmt.formatWeight(maxTakeoffWeight, { includeUnit: false })
           : "—",
       unit: weightUnit,
       caption:
@@ -266,8 +285,14 @@ export function DashboardOverview() {
                       {selectedProfile.variantOrModel}
                     </strong>{" "}
                     &middot; {selectedProfile.stations.length} stations &middot;{" "}
-                    {selectedProfile.cgEnvelopes.length} CG envelope(s) &middot; Units:{" "}
+                    {selectedProfile.cgEnvelopes.length} CG envelope(s) &middot; Native:{" "}
                     {selectedProfile.units.weight} / {selectedProfile.units.arm}
+                    {fmt.isConverted ? (
+                      <>
+                        {" "}
+                        (Viewing in {fmt.weightUnit} / {fmt.armUnit})
+                      </>
+                    ) : null}
                   </>
                 ) : (
                   "Configure an aircraft profile to inspect stations and envelope limits."
@@ -298,8 +323,13 @@ export function DashboardOverview() {
           {metrics.map((metric) => (
             <Card key={metric.id} className="border-border bg-card shadow-xs">
               <CardHeader className="pb-2">
-                <CardDescription className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-                  {metric.label}
+                <CardDescription className="flex items-center justify-between gap-1 text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                  <AviationHoverCard glossaryKey={metric.glossaryKey}>
+                    <span className="cursor-help underline decoration-dotted underline-offset-4">
+                      {metric.label}
+                    </span>
+                  </AviationHoverCard>
+                  <FieldHelpTooltip glossaryKey={metric.glossaryKey} />
                 </CardDescription>
                 <CardTitle className="flex items-baseline gap-2 pt-1 font-mono text-2xl font-semibold tracking-tight text-foreground tabular-nums">
                   <span>{metric.value}</span>
@@ -464,7 +494,7 @@ export function DashboardOverview() {
                       </p>
                       <p className="font-mono text-xs text-muted-foreground tabular-nums">
                         {calc?.status === "valid"
-                          ? `${formatWeight(calc.totalWeight, weightUnit, 1)} · CG ${formatCg(calc.cg, armUnit, 2)}`
+                          ? `${fmt.formatWeight(calc.totalWeight)} · CG ${fmt.formatCg(calc.cg)}`
                           : "Evaluation incomplete"}
                       </p>
                       <div className="flex flex-wrap gap-1.5 pt-0.5">

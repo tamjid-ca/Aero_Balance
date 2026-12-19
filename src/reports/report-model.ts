@@ -5,10 +5,14 @@ import {
   type AircraftProfile,
 } from "@/domain/aircraft";
 import {
-  formatArm,
-  formatCg,
-  formatMoment,
-  formatWeight,
+  formatArmInPreference,
+  formatCgInPreference,
+  formatMomentInPreference,
+  formatWeightInPreference,
+  convertArmForDisplay,
+  convertWeightForDisplay,
+  resolveDisplayUnits,
+  type DisplayUnitPreference,
   type WeightAndBalanceResult,
 } from "@/domain/calculations";
 import type { LoadingEvaluationResult } from "@/domain/envelope";
@@ -91,8 +95,10 @@ export interface BuildReportDocumentInput {
   calculationResult: WeightAndBalanceResult;
   evaluationResult: LoadingEvaluationResult;
   selectedEnvelopeId?: string;
+  unitSystem?: DisplayUnitPreference;
   weightDecimals?: 0 | 1 | 2;
   cgDecimals?: 1 | 2 | 3;
+  studyDate?: string;
   generatedAt?: Date;
 }
 
@@ -111,17 +117,28 @@ export function buildReportDocumentModel(
     calculationResult,
     evaluationResult,
     selectedEnvelopeId,
+    unitSystem,
     weightDecimals = 1,
     cgDecimals = 2,
+    studyDate,
     generatedAt = new Date(),
   } = input;
+
+  const effectivePreference: DisplayUnitPreference =
+    unitSystem ??
+    (profile.units.system === "metric" ? "metric_kg_mm" : "imperial_lb_in");
+  const displayUnits = resolveDisplayUnits(effectivePreference);
+  const momentDecimals = weightDecimals === 2 ? 1 : 0;
 
   const isDemo = profile.dataClassification === "demonstration";
   const units = profile.units;
   const isCalcValid = calculationResult.status === "valid";
 
   const generatedAtIso = generatedAt.toISOString();
-  const generatedAtDisplay = `${generatedAtIso.slice(0, 10)} ${generatedAtIso.slice(11, 19)} UTC`;
+  const timestampStr = `${generatedAtIso.slice(0, 10)} ${generatedAtIso.slice(11, 19)} UTC`;
+  const generatedAtDisplay = studyDate?.trim()
+    ? `Study Date: ${studyDate.trim()} | Generated: ${timestampStr}`
+    : timestampStr;
 
   const stationById = new Map(profile.stations.map((s) => [s.id, s]));
   const calculatedItemMap = new Map(
@@ -142,12 +159,27 @@ export function buildReportDocumentModel(
         : item.stationId === null
           ? "Custom Arm"
           : "Unknown Station",
-      armFormatted: formatArm(arm, units.arm, cgDecimals),
-      weightFormatted: formatWeight(item.weight, units.weight, weightDecimals),
+      armFormatted: formatArmInPreference(
+        arm,
+        units.arm,
+        effectivePreference,
+        cgDecimals
+      ),
+      weightFormatted: formatWeightInPreference(
+        item.weight,
+        units.weight,
+        effectivePreference,
+        weightDecimals
+      ),
       momentFormatted: !item.enabled
         ? "Excluded"
         : calcItem
-          ? formatMoment(calcItem.moment, units.moment, 0)
+          ? formatMomentInPreference(
+              calcItem.moment,
+              units.moment,
+              effectivePreference,
+              momentDecimals
+            )
           : "Invalid",
       enabled: item.enabled,
     };
@@ -156,10 +188,20 @@ export function buildReportDocumentModel(
   const weightCheckRows: ReportWeightLimitRow[] = evaluationResult.weightChecks.map(
     (chk) => ({
       label: chk.label,
-      actualFormatted: formatWeight(chk.actualWeight, units.weight, weightDecimals),
+      actualFormatted: formatWeightInPreference(
+        chk.actualWeight,
+        units.weight,
+        effectivePreference,
+        weightDecimals
+      ),
       limitFormatted:
         chk.maxWeight !== null
-          ? formatWeight(chk.maxWeight, units.weight, 0)
+          ? formatWeightInPreference(
+              chk.maxWeight,
+              units.weight,
+              effectivePreference,
+              0
+            )
           : "Not configured",
       statusLabel:
         chk.status === "within"
@@ -181,7 +223,7 @@ export function buildReportDocumentModel(
     bounds?.withinWeightRange &&
     bounds.forwardCg !== null &&
     bounds.aftCg !== null
-      ? `${formatCg(bounds.forwardCg, units.arm, cgDecimals)} to ${formatCg(bounds.aftCg, units.arm, cgDecimals)} at ${formatWeight(calculationResult.totalWeight, units.weight, weightDecimals)}`
+      ? `${formatCgInPreference(bounds.forwardCg, units.arm, effectivePreference, cgDecimals)} to ${formatCgInPreference(bounds.aftCg, units.arm, effectivePreference, cgDecimals)} at ${formatWeightInPreference(calculationResult.totalWeight, units.weight, effectivePreference, weightDecimals)}`
       : primaryEval?.geometryValid && bounds && !bounds.withinWeightRange
         ? "Current weight lies outside envelope vertical weight span"
         : "No valid envelope bounds available";
@@ -190,19 +232,34 @@ export function buildReportDocumentModel(
     available: Boolean(selectedEnvelope && primaryEval?.geometryValid),
     envelopeName: selectedEnvelope?.name,
     applicableConditions: selectedEnvelope?.applicableConditions,
-    weightUnit: units.weight,
-    armUnit: units.arm,
+    weightUnit: displayUnits.weight,
+    armUnit: displayUnits.arm,
     polygon:
       selectedEnvelope && primaryEval?.geometryValid
-        ? selectedEnvelope.vertices.map((v) => ({ cg: v.cg, weight: v.weight }))
+        ? selectedEnvelope.vertices.map((v) => ({
+            cg: convertArmForDisplay(v.cg, units.arm, effectivePreference) ?? v.cg,
+            weight:
+              convertWeightForDisplay(v.weight, units.weight, effectivePreference) ??
+              v.weight,
+          }))
         : [],
     currentPoint:
       isCalcValid &&
       calculationResult.cg !== null &&
       calculationResult.totalWeight !== null
         ? {
-            cg: calculationResult.cg,
-            weight: calculationResult.totalWeight,
+            cg:
+              convertArmForDisplay(
+                calculationResult.cg,
+                units.arm,
+                effectivePreference
+              ) ?? calculationResult.cg,
+            weight:
+              convertWeightForDisplay(
+                calculationResult.totalWeight,
+                units.weight,
+                effectivePreference
+              ) ?? calculationResult.totalWeight,
             inside: evaluationResult.cgEnvelopeState === "inside_envelope",
           }
         : undefined,
@@ -211,11 +268,28 @@ export function buildReportDocumentModel(
       calculationResult.zeroFuelCg !== null &&
       calculationResult.zeroFuelWeight !== null
         ? {
-            cg: calculationResult.zeroFuelCg,
-            weight: calculationResult.zeroFuelWeight,
+            cg:
+              convertArmForDisplay(
+                calculationResult.zeroFuelCg,
+                units.arm,
+                effectivePreference
+              ) ?? calculationResult.zeroFuelCg,
+            weight:
+              convertWeightForDisplay(
+                calculationResult.zeroFuelWeight,
+                units.weight,
+                effectivePreference
+              ) ?? calculationResult.zeroFuelWeight,
           }
         : undefined,
-    maxTakeoffWeight: profile.weightLimits.maxTakeoffWeight,
+    maxTakeoffWeight:
+      profile.weightLimits.maxTakeoffWeight !== undefined
+        ? (convertWeightForDisplay(
+            profile.weightLimits.maxTakeoffWeight,
+            units.weight,
+            effectivePreference
+          ) ?? profile.weightLimits.maxTakeoffWeight)
+        : undefined,
     boundsText,
     statusLabel: mapEnvelopeLabel(evaluationResult.cgEnvelopeState),
   };
@@ -244,42 +318,107 @@ export function buildReportDocumentModel(
     },
     baseline: {
       emptyWeightFormatted: isCalcValid
-        ? formatWeight(calculationResult.emptyWeight, units.weight, weightDecimals)
-        : formatWeight(profile.emptyWeight, units.weight, weightDecimals),
+        ? formatWeightInPreference(
+            calculationResult.emptyWeight,
+            units.weight,
+            effectivePreference,
+            weightDecimals
+          )
+        : formatWeightInPreference(
+            profile.emptyWeight,
+            units.weight,
+            effectivePreference,
+            weightDecimals
+          ),
       emptyArmFormatted: isCalcValid
-        ? formatArm(calculationResult.emptyArm, units.arm, cgDecimals)
-        : formatArm(profile.emptyArm, units.arm, cgDecimals),
+        ? formatArmInPreference(
+            calculationResult.emptyArm,
+            units.arm,
+            effectivePreference,
+            cgDecimals
+          )
+        : formatArmInPreference(
+            profile.emptyArm,
+            units.arm,
+            effectivePreference,
+            cgDecimals
+          ),
       emptyMomentFormatted: isCalcValid
-        ? formatMoment(calculationResult.emptyMoment, units.moment, 0)
-        : formatMoment(profile.emptyMoment, units.moment, 0),
+        ? formatMomentInPreference(
+            calculationResult.emptyMoment,
+            units.moment,
+            effectivePreference,
+            momentDecimals
+          )
+        : formatMomentInPreference(
+            profile.emptyMoment,
+            units.moment,
+            effectivePreference,
+            momentDecimals
+          ),
       emptyInputModeLabel:
         profile.emptyInputMode === "arm"
-          ? "Authoritative Empty Arm (lb × in)"
+          ? `Authoritative Empty Arm (${displayUnits.weight} × ${displayUnits.arm})`
           : "Authoritative Empty Moment",
     },
     loadingRows,
     totals: {
       isCalcValid,
       totalWeightFormatted: isCalcValid
-        ? formatWeight(calculationResult.totalWeight, units.weight, weightDecimals)
+        ? formatWeightInPreference(
+            calculationResult.totalWeight,
+            units.weight,
+            effectivePreference,
+            weightDecimals
+          )
         : "Invalid",
       totalMomentFormatted: isCalcValid
-        ? formatMoment(calculationResult.totalMoment, units.moment, 0)
+        ? formatMomentInPreference(
+            calculationResult.totalMoment,
+            units.moment,
+            effectivePreference,
+            momentDecimals
+          )
         : "Invalid",
       cgFormatted: isCalcValid
-        ? formatCg(calculationResult.cg, units.arm, cgDecimals)
+        ? formatCgInPreference(
+            calculationResult.cg,
+            units.arm,
+            effectivePreference,
+            cgDecimals
+          )
         : "Unavailable",
       zeroFuelWeightFormatted: isCalcValid
-        ? formatWeight(calculationResult.zeroFuelWeight, units.weight, weightDecimals)
+        ? formatWeightInPreference(
+            calculationResult.zeroFuelWeight,
+            units.weight,
+            effectivePreference,
+            weightDecimals
+          )
         : "—",
       zeroFuelCgFormatted: isCalcValid
-        ? formatCg(calculationResult.zeroFuelCg, units.arm, cgDecimals)
+        ? formatCgInPreference(
+            calculationResult.zeroFuelCg,
+            units.arm,
+            effectivePreference,
+            cgDecimals
+          )
         : "—",
       additionalWeightFormatted: isCalcValid
-        ? formatWeight(calculationResult.additionalWeight, units.weight, weightDecimals)
+        ? formatWeightInPreference(
+            calculationResult.additionalWeight,
+            units.weight,
+            effectivePreference,
+            weightDecimals
+          )
         : "—",
       fuelWeightFormatted: isCalcValid
-        ? formatWeight(calculationResult.fuelWeight, units.weight, weightDecimals)
+        ? formatWeightInPreference(
+            calculationResult.fuelWeight,
+            units.weight,
+            effectivePreference,
+            weightDecimals
+          )
         : "—",
       activeItemCount: items.filter((i) => i.enabled).length,
     },

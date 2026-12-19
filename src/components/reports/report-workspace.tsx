@@ -3,6 +3,8 @@
 import * as React from "react";
 import Link from "next/link";
 import { CheckCircle2, Download, Plane, Printer } from "lucide-react";
+import { DatePicker } from "@/components/common/date-picker";
+import { FieldHelpTooltip } from "@/components/common/field-help-tooltip";
 import { useAircraftProfiles } from "@/components/providers/aircraft-profile-provider";
 import { useLoadingState } from "@/components/providers/loading-state-provider";
 import { useScenarios } from "@/components/providers/scenario-provider";
@@ -47,6 +49,7 @@ export function ReportWorkspace() {
 
   const [sourceKey, setSourceKey] = React.useState<string>("workbench");
   const [customConfigTitle, setCustomConfigTitle] = React.useState<string>("");
+  const [studyDate, setStudyDate] = React.useState<string>("");
   const [generatedAt, setGeneratedAt] = React.useState<Date | null>(null);
   const [downloadedFilename, setDownloadedFilename] = React.useState<string | null>(
     null
@@ -127,11 +130,13 @@ export function ReportWorkspace() {
       calculationResult: resolvedContext.calculationResult,
       evaluationResult: resolvedContext.evaluationResult,
       selectedEnvelopeId: resolvedContext.selectedEnvelopeId,
+      unitSystem: settings.unitSystem,
       weightDecimals: settings.weightPrecisionDecimals,
       cgDecimals: settings.cgPrecisionDecimals,
+      studyDate: studyDate || undefined,
       generatedAt: generatedAt ?? PRERENDER_FALLBACK_DATE,
     });
-  }, [resolvedContext, customConfigTitle, settings, generatedAt]);
+  }, [resolvedContext, customConfigTitle, settings, studyDate, generatedAt]);
 
   if (!resolvedContext || !reportModel) {
     return (
@@ -158,8 +163,10 @@ export function ReportWorkspace() {
       calculationResult: resolvedContext.calculationResult,
       evaluationResult: resolvedContext.evaluationResult,
       selectedEnvelopeId: resolvedContext.selectedEnvelopeId,
+      unitSystem: settings.unitSystem,
       weightDecimals: settings.weightPrecisionDecimals,
       cgDecimals: settings.cgPrecisionDecimals,
+      studyDate: studyDate || undefined,
       generatedAt: now,
     });
     const savedName = downloadReportPdf(freshModel);
@@ -180,7 +187,7 @@ export function ReportWorkspace() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4 pt-5">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid gap-4 md:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="report-source-select">Loading Source</Label>
               <Select
@@ -215,6 +222,21 @@ export function ReportWorkspace() {
                 value={customConfigTitle}
                 onChange={(e) => setCustomConfigTitle(e.target.value)}
                 placeholder={resolvedContext.defaultName}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-1">
+                <Label htmlFor="report-study-date">Study / Session Date</Label>
+                <FieldHelpTooltip glossaryKey="reportDate" />
+              </div>
+              <DatePicker
+                id="report-study-date"
+                value={studyDate}
+                onChange={setStudyDate}
+                placeholder="Pick study date (optional)"
+                allowClear
+                aria-label="Pick study date for report header"
               />
             </div>
           </div>
